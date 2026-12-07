@@ -10,3 +10,5 @@ java = "temurin-21"
 node = "24"
 python = "3.14"
 ruby = "3.4"
+# Claude Code plugin hooks run uv/uvx.
+uv = "latest"
