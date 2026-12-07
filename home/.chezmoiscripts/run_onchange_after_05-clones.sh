@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tools that update themselves from their own git checkout, cloned once when
-# missing: oh-my-zsh (`omz update`) and tpm (prefix + U in tmux).
+# Git checkouts cloned once when missing: oh-my-zsh (`omz update`), tpm
+# (prefix + U in tmux) and nvim-config, which 45-nvim.sh keeps on main.
 # run_onchange: a later apply does not re-check, so re-run it by hand
 # (chezmoi state delete-bucket --bucket=entryState) after deleting a clone.
 # GIT_CONFIG_GLOBAL=/dev/null drops the https -> ssh insteadOf rewrite, so a
@@ -9,14 +9,17 @@ set -euo pipefail
 
 clone() {
   local url=$1 dir=$2
+  shift 2
   [[ -d "$dir/.git" ]] && return 0
   if [[ -e "$dir" ]]; then
     echo "clones: $dir exists but is not a git checkout; move it aside and re-apply" >&2
     return 1
   fi
   mkdir -p "$(dirname "$dir")"
-  GIT_CONFIG_GLOBAL=/dev/null git clone --quiet --depth=1 "$url" "$dir"
+  GIT_CONFIG_GLOBAL=/dev/null git clone --quiet "$@" "$url" "$dir"
 }
 
-clone https://github.com/ohmyzsh/ohmyzsh.git "${XDG_DATA_HOME:-$HOME/.local/share}/oh-my-zsh"
-clone https://github.com/tmux-plugins/tpm.git "${XDG_CONFIG_HOME:-$HOME/.config}/tmux/plugins/tpm"
+clone https://github.com/ohmyzsh/ohmyzsh.git "${XDG_DATA_HOME:-$HOME/.local/share}/oh-my-zsh" --depth=1
+clone https://github.com/tmux-plugins/tpm.git "${XDG_CONFIG_HOME:-$HOME/.config}/tmux/plugins/tpm" --depth=1
+# Full history: `git log` in the deployed config shows what an update brought.
+clone https://github.com/vovinacci/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"

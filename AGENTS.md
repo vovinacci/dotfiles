@@ -36,7 +36,9 @@ check against the live home.
 - Host differences go into `home/.chezmoidata/hosts.yaml` as a role or a host
   setting; templates never compare `.chezmoi.hostname` themselves.
 - Scripts in `home/.chezmoiscripts/` are `run_onchange_`, idempotent, and
-  keyed on what they depend on.
+  keyed on what they depend on. The exception is `run_after_45-nvim.sh`: it
+  depends on a remote repository, so it runs on every apply and keeps its own
+  stamp.
 - A file that a program rewrites itself (GTK settings, docker config) is a
   `create_` seed.
 - No hardcoded paths: `.chezmoi.homeDir`, `.chezmoi.workingTree`, XDG

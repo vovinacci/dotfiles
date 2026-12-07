@@ -21,8 +21,9 @@ repository only configures them.
 `dotsecrets login` restores the age key from the YubiKey, reads the private
 account map (see [Bitwarden](#bitwarden)), points each account at its server
 and logs in. The apply renders the secrets, writes the ssh keys, clones
-oh-my-zsh and tpm, clones agents-home and runs `agents install`, and runs
-`mise install`. The clones of public repositories use https with the global
+oh-my-zsh, tpm and nvim-config, clones agents-home and runs `agents install`,
+runs `mise install`, and bootstraps Neovim (`make bootstrap` in
+`~/.config/nvim`). The clones of public repositories use https with the global
 git config off; the private agents-home comes over ssh, with the keys the same
 apply wrote first.
 
@@ -130,7 +131,11 @@ sops --encrypt --input-type binary --output-type yaml \
 
 ## Not here
 
-- `~/.config/nvim`: [vovinacci/nvim-config](https://github.com/vovinacci/nvim-config)
+- `~/.config/nvim`: a clone of
+  [vovinacci/nvim-config](https://github.com/vovinacci/nvim-config). The
+  apply clones it and keeps it on `main`: each apply fast-forwards it and runs
+  `make bootstrap` when it moved. A clone with local changes or on another
+  branch is skipped; work on nvim-config in its own checkout.
 - tmux plugins: tpm installs them (prefix + I)
 - yazi plugins: `ya pkg` installs them from `package.toml`
 

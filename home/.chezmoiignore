@@ -20,7 +20,7 @@
 {{ end }}
 
 # Managed elsewhere, deliberately not tracked here:
-#   .config/nvim              own repo: github.com/vovinacci/nvim-config
+#   .config/nvim              clone of nvim-config, kept on main by 45-nvim.sh
 #   .config/tmux/plugins      cloned by tpm (prefix + I)
 #   .config/yazi/{plugins,flavors}  installed by `ya pkg` from package.toml
 #   .ssh/config.d             SOPS ssh_bundle, see README

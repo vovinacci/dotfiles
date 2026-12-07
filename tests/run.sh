@@ -7,6 +7,12 @@
 set -euo pipefail
 
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+# mise shims resolve tools per HOME; with HOME pointed at a scratch dir they
+# take the real ~/.config/mise as an untrusted project config and fail. Put
+# the pinned tools themselves ahead of the shims.
+if command -v mise >/dev/null; then
+  PATH=$(cd "$root" && mise bin-paths 2>/dev/null | paste -sd:):$PATH
+fi
 # Scratch repos ignore the user's git config (signing, hooks, insteadOf).
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
@@ -120,6 +126,37 @@ check "ssh bundle wrote config.d" grep -qx 'Host fixture' "$home/.ssh/config.d/0
 check "ssh config.d file is 600" test "$(mode "$home/.ssh/config.d/00-fixture")" = 600
 check "ssh script names the sops file's hash" \
   grep -q "sha256: $(sha256sum "$src/secrets/ssh.sops.yaml" | cut -d' ' -f1)" "$tmp/script.sh"
+
+# nvim deploy: a local repo stands in for GitHub, fake nvim and make record
+# each bootstrap.
+nv=$tmp/nv
+mkdir -p "$nv/bin" "$nv/home/.config"
+git init -q -b main "$nv/origin"
+git -C "$nv/origin" commit -q --allow-empty -m one
+git clone -q "$nv/origin" "$nv/home/.config/nvim"
+printf '#!/bin/sh\n' >"$nv/bin/nvim"
+printf '#!/bin/sh\necho x >>"%s"\n' "$nv/made" >"$nv/bin/make"
+chmod +x "$nv/bin/nvim" "$nv/bin/make"
+nvdeploy() {
+  env -u XDG_CONFIG_HOME -u XDG_STATE_HOME HOME="$nv/home" PATH="$nv/bin:$PATH" \
+    bash "$src/home/.chezmoiscripts/run_after_45-nvim.sh" 2>/dev/null
+}
+made() { if [[ -f "$nv/made" ]]; then wc -l <"$nv/made"; else echo 0; fi; }
+nvdeploy
+check "nvim: first apply bootstraps" test "$(made)" = 1
+nvdeploy
+check "nvim: unchanged HEAD does not bootstrap again" test "$(made)" = 1
+git -C "$nv/origin" commit -q --allow-empty -m two
+nvdeploy
+check "nvim: new commit upstream is pulled and bootstrapped" test "$(made)" = 2
+check "nvim: clone is at upstream HEAD" \
+  test "$(git -C "$nv/home/.config/nvim" rev-parse HEAD)" = "$(git -C "$nv/origin" rev-parse HEAD)"
+git -C "$nv/origin" commit -q --allow-empty -m three
+echo local >"$nv/home/.config/nvim/dirty"
+nvdeploy
+check "nvim: clone with local changes is left alone" test "$(made)" = 2
+check "nvim: and not pulled" \
+  test "$(git -C "$nv/home/.config/nvim" rev-parse HEAD)" != "$(git -C "$nv/origin" rev-parse HEAD)"
 
 # Age-key bootstrap on a fresh home: no key file yet, and a synthetic identity
 # standing in for the YubiKey.
