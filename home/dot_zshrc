@@ -95,6 +95,9 @@ export FZF_DEFAULT_OPTS=" \
   --color=marker:#89b4fa,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
   --color=selected-bg:#45475a"
 (( $+commands[fzf]    )) && source <(fzf --zsh)
+# xremap turns Alt+C into copy (macOS-style editing), so the fzf cd widget
+# moves to Alt+Shift+C, which xremap leaves alone (exact_match).
+(( $+commands[fzf]    )) && bindkey -r '\ec' && bindkey '\eC' fzf-cd-widget
 (( $+commands[mise]   )) && eval "$(mise activate zsh)"
 (( $+commands[direnv] )) && eval "$(direnv hook zsh)"
 # Ctrl-R opens atuin; up-arrow stays with history-substring-search below.

@@ -10,9 +10,9 @@
 hosts:
   darkhero:
     roles: [sway, desk-monitor]
-    trayHide: [org.kde.plasma.battery]
+    trayHide: [org.kde.plasma.battery, org.kde.plasma.manage-inputmethod, org.kde.plasma.keyboardindicator]
     monitorInput: "0x0f" # DisplayPort
   padawan:
     roles: [desk-monitor]
-    trayHide: []
+    trayHide: [org.kde.plasma.manage-inputmethod, org.kde.plasma.keyboardindicator]
     monitorInput: "0x11" # USB4 dock HDMI 2.1; 0x12 if the cable goes into HDMI-2

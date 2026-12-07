@@ -1,10 +1,15 @@
 {{- if and (eq .chezmoi.os "linux") (lookPath "kwriteconfig6") -}}
 #!/usr/bin/env bash
-# Plasma global shortcuts for the commands in ~/.local/share/applications.
+# Plasma global shortcuts: the commands in ~/.local/share/applications and
+# the clipboard history.
 # Plasma owns kglobalshortcutsrc, so only these keys are written; they take
 # effect at the next Plasma login.
 # {{ include "dot_local/share/applications/net.local.monitor-input.desktop.tmpl" | sha256sum }}
 set -euo pipefail
 kwriteconfig6 --file kglobalshortcutsrc --group services --group net.local.monitor-input.desktop \
   --key _launch "Meta+Shift+M"
+# Clipboard history at the mouse pointer: Shift+Alt+V (next to Alt+C/V, the
+# macOS-style copy and paste xremap provides) and the default Meta+V.
+kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key show-on-mouse-pos \
+  $'Alt+Shift+V\tMeta+V,Meta+V,Show Clipboard Items at Mouse Position'
 {{- end }}

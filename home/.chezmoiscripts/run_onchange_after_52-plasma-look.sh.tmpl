@@ -2,7 +2,8 @@
 #!/usr/bin/env bash
 # Plasma look shared with sway: the Catppuccin Mocha Blue scheme with sway's
 # deeper background (#1a1a2e), and the same colour as a plain wallpaper
-# instead of a picture, on the desktop and the lock screen. Needs a running Plasma session; skipped otherwise.
+# instead of a picture, on the desktop and the lock screen; the UI font size;
+# no hot corners. Needs a running Plasma session; skipped otherwise.
 # {{ include "dot_local/share/color-schemes/CatppuccinMochaBlueDeep.colors" | sha256sum }}
 set -euo pipefail
 if ! qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
@@ -20,4 +21,22 @@ qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.color
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.color \
   --group General --key Color "#1a1a2e"
+# UI font: Noto Sans 11 pt (Plasma 6.8 renders 10 pt smaller than before).
+# --notify lets kded's GTK sync carry the size to GTK apps and xsettingsd.
+font='Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
+for key in font menuFont toolBarFont; do
+  kwriteconfig6 --notify --file kdeglobals --group General --key "$key" "$font"
+done
+kwriteconfig6 --notify --file kdeglobals --group WM --key activeFont "$font"
+kwriteconfig6 --notify --file kdeglobals --group General --key smallestReadableFont \
+  'Noto Sans,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
+# No hot corners: no screen edge or corner triggers anything (9 = none).
+for edge in Top TopRight Right BottomRight Bottom BottomLeft Left TopLeft; do
+  kwriteconfig6 --file kwinrc --group ElectricBorders --key "$edge" None
+done
+for effect in overview windowview; do
+  kwriteconfig6 --file kwinrc --group "Effect-$effect" --key BorderActivate 9
+  kwriteconfig6 --file kwinrc --group "Effect-$effect" --key BorderActivateAll 9
+done
+qdbus org.kde.KWin /KWin reconfigure
 {{- end }}
