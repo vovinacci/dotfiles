@@ -1,0 +1,3 @@
+{{- /* git identity, from secrets/user.sops.yaml. Needs the age key
+       (~/.config/sops/age/keys.txt) or the YubiKey; apply stops if sops fails. */ -}}
+{{ output "sops" "--decrypt" "--extract" "[\"git_user_config\"]" (joinPath .chezmoi.workingTree "secrets/user.sops.yaml") -}}

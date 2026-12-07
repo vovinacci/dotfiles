@@ -1,0 +1,11 @@
+# Credential files kept in Bitwarden, not in git: path (relative to $HOME) ->
+# account label. Labels are neutral (personal, work1, ...); the sops key
+# bitwarden_accounts in secrets/user.sops.yaml maps each to its CLI data dir
+# and server. Each file is a secure note in that account's folder "dotfiles",
+# named after the path. Managed with bin/dotsecrets; its template is one line
+# calling `dotsecrets cat <path>`. An ssh private key's .pub is derived from it.
+bitwardenFiles:
+  .aws/credentials: work1
+  .ssh/keys/backup/id_ed25519_backup: personal
+  .ssh/keys/lurk/id_rsa_lurk: personal
+  .ssh/keys/vagrants/id_ed25519_vagrants: personal

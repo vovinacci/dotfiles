@@ -1,0 +1,34 @@
+name: check
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every tool from mise.toml, at the pinned versions.
+      - name: Tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+
+      - name: zsh
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zsh
+
+      - name: Hooks
+        run: prek run --all-files --show-diff-on-failure
+
+      # Renders the source into scratch homes, one per host, with the synthetic
+      # secrets in tests/fixtures and a fake bw, and checks the result.
+      - name: Tests
+        run: tests/run.sh

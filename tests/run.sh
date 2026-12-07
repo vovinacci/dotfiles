@@ -1,0 +1,279 @@
+#!/usr/bin/env bash
+# Renders the chezmoi source into a scratch home, with secrets/ replaced by the
+# synthetic ones in tests/fixtures, and checks the result. Externals and
+# scripts are left out: they need the network or a live desktop session.
+# Needs chezmoi, sops, age, git, jq, yq, zsh and shellcheck (mise.toml pins
+# them); touches nothing outside a temp dir.
+set -euo pipefail
+
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+# Scratch repos ignore the user's git config (signing, hooks, insteadOf).
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+src=$tmp/src home=$tmp/home
+fails=0
+
+ok() { printf 'ok    %s\n' "$1"; }
+fail() {
+  printf 'FAIL  %s\n' "$1"
+  fails=$((fails + 1))
+}
+check() {
+  local name=$1
+  shift
+  if "$@"; then ok "$name"; else fail "$name"; fi
+}
+mode() { stat -c %a "$1"; }
+
+# Tracked and new (not ignored) files, so the tests see uncommitted work too.
+mkdir -p "$src" "$home"
+git -C "$root" ls-files -coz --exclude-standard |
+  tar -C "$root" --null -T - -cf - | tar -C "$src" -xf -
+rm -rf "$src/secrets"
+cp -R "$root/tests/fixtures/secrets" "$src/secrets"
+# The templates find secrets/ through .chezmoi.workingTree, a git work tree.
+git -C "$src" init -q
+
+export SOPS_AGE_KEY_FILE=$root/tests/fixtures/age-key.txt
+
+# Bitwarden: a fake bw (tests/fake-bw) with one JSON store per account,
+# unlocked by the fake session. The vault is seeded through dotsecrets itself.
+export PATH=$root/tests/fake-bw:$PATH FAKE_BW_DIR=$tmp/bw
+export BW_SESSION_WORK1=fake-session BW_SESSION_PERSONAL=fake-session
+export XDG_RUNTIME_DIR=$tmp/run
+mkdir -p "$FAKE_BW_DIR" "$XDG_RUNTIME_DIR"
+seed=$tmp/seed
+mkdir -p "$seed/.aws"
+printf '[fixture]\naws_access_key_id = FIXTURE\n' >"$seed/.aws/credentials"
+ds() { HOME=$1 XDG_STATE_HOME=$1/state "$src/bin/dotsecrets" "${@:2}"; }
+ds "$seed" push .aws/credentials >/dev/null
+# ssh keys: throwaway keypairs, pushed like any other file; the .pub stays in
+# the seed home for comparison.
+for p in $(yq -r '.bitwardenFiles | keys | .[] | select(test("^\\.ssh/keys/"))' "$src/home/.chezmoidata/bitwarden.yaml"); do
+  mkdir -p "$(dirname "$seed/$p")"
+  ssh-keygen -q -t ed25519 -N '' -C fixture@example.invalid -f "$seed/$p"
+  ds "$seed" push "$p" >/dev/null
+done
+
+: >"$tmp/chezmoi.toml"
+# A host not in .chezmoidata/hosts.yaml, so the result does not depend on the
+# machine the tests run on; the per-host renders are at the end.
+hostdata='{"chezmoi":{"hostname":"test-host"}}'
+chezmoi apply \
+  --source "$src" --destination "$home" \
+  --config "$tmp/chezmoi.toml" --cache "$tmp/cache" \
+  --persistent-state "$tmp/state.boltdb" \
+  --override-data "$hostdata" \
+  --exclude externals,scripts --no-tty --force
+
+check "git user rendered from sops" grep -q 'email = fixture@example.invalid' "$home/.config/git/user"
+check "git user is 600" test "$(mode "$home/.config/git/user")" = 600
+check "zsh local rendered from sops" grep -qx 'export DOTFILES_FIXTURE=1' "$home/.config/zsh/local.zsh"
+check "zsh local is 600" test "$(mode "$home/.config/zsh/local.zsh")" = 600
+
+# aws config: optional sops key, rendered when present, ignored otherwise.
+# aws credentials: from Bitwarden.
+check "aws config rendered from sops" grep -qx '\[profile fixture\]' "$home/.aws/config"
+check "aws credentials rendered from Bitwarden" cmp -s "$home/.aws/credentials" "$seed/.aws/credentials"
+check "account labels map to private data dirs (work1 -> fixture-work)" test -s "$FAKE_BW_DIR/fixture-work.json"
+k=.ssh/keys/backup/id_ed25519_backup
+check "ssh private key rendered from Bitwarden" cmp -s "$home/$k" "$seed/$k"
+check "ssh private key is 600, its dirs 700" \
+  test "$(mode "$home/$k"):$(mode "$(dirname "$home/$k")"):$(mode "$home/.ssh/keys")" = 600:700:700
+check "ssh public key derived from the private one" cmp -s "$home/$k.pub" "$seed/$k.pub"
+cp "$FAKE_BW_DIR/personal.json" "$tmp/personal.json.bak"
+jq --arg n "$k" 'del(.items[] | select(.name == $n))' "$tmp/personal.json.bak" >"$FAKE_BW_DIR/personal.json"
+check "dotsecrets: not ready while the file is not in the vault" \
+  test "$("$src/bin/dotsecrets" ready "$k" 2>/dev/null)" = no
+cp "$tmp/personal.json.bak" "$FAKE_BW_DIR/personal.json"
+check "aws files are 600 in a 700 dir" \
+  test "$(mode "$home/.aws/config")$(mode "$home/.aws/credentials")$(mode "$home/.aws")" = 600600700
+nokey=$tmp/nokey
+cp -R "$src" "$nokey"
+cp "$src/secrets/ssh.sops.yaml" "$nokey/secrets/user.sops.yaml"
+chezmoi execute-template --source "$nokey" --config "$tmp/chezmoi.toml" \
+  <"$nokey/home/.chezmoiignore" >"$tmp/nokey-ignore"
+check "aws config ignored while its key is missing" grep -qx '\.aws/config' "$tmp/nokey-ignore"
+check "checkouts use the personal email" test "$(
+  mkdir -p "$home/src/repo" && git -C "$home/src/repo" init -q &&
+    env -u XDG_CONFIG_HOME -u GIT_CONFIG_GLOBAL HOME="$home" GIT_CONFIG_NOSYSTEM=1 git -C "$home/src/repo" config user.email
+)" = fixture@example.invalid
+
+check "editorconfig, npmrc, pip.conf in place" \
+  test -f "$home/.editorconfig" -a -f "$home/.npmrc" -a -f "$home/.config/pip/pip.conf"
+check "docker config is 600 in a 700 dir" \
+  test "$(mode "$home/.docker/config.json")$(mode "$home/.docker")" = 600700
+check "zshrc and zshenv parse" zsh -n "$home/.zshrc" "$home/.zshenv"
+
+# Scripts are rendered and run one by one, with HOME pointing at the scratch
+# home.
+run_script() {
+  chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" --override-data "$hostdata" \
+    <"$src/home/.chezmoiscripts/$1" >"$tmp/script.sh"
+  HOME=$home bash "$tmp/script.sh"
+}
+run_script run_onchange_after_06-ssh-bundle.sh.tmpl
+check "ssh bundle wrote config.d" grep -qx 'Host fixture' "$home/.ssh/config.d/00-fixture"
+check "ssh config.d file is 600" test "$(mode "$home/.ssh/config.d/00-fixture")" = 600
+check "ssh script names the sops file's hash" \
+  grep -q "sha256: $(sha256sum "$src/secrets/ssh.sops.yaml" | cut -d' ' -f1)" "$tmp/script.sh"
+
+# Age-key bootstrap on a fresh home: no key file yet, and a synthetic identity
+# standing in for the YubiKey.
+fresh=$tmp/fresh
+mkdir -p "$fresh"
+boot() {
+  env -u SOPS_AGE_KEY_FILE HOME="$fresh" \
+    DOTFILES_BOOTSTRAP_IDENTITY="$root/tests/fixtures/bootstrap-identity.txt" \
+    "$src/scripts/age-key-bootstrap.sh" 2>/dev/null
+}
+boot
+check "bootstrap wrote the age key" cmp -s "$fresh/.config/sops/age/keys.txt" "$root/tests/fixtures/age-key.txt"
+check "bootstrap key is 600" test "$(mode "$fresh/.config/sops/age/keys.txt")" = 600
+touch -d @0 "$fresh/.config/sops/age/keys.txt"
+boot
+check "bootstrap leaves an existing key alone" test "$(stat -c %Y "$fresh/.config/sops/age/keys.txt")" = 0
+wrong=$tmp/wrong
+mkdir -p "$wrong"
+check "bootstrap with the wrong identity warns and goes on" \
+  env -u SOPS_AGE_KEY_FILE HOME="$wrong" \
+  DOTFILES_BOOTSTRAP_IDENTITY="$root/tests/fixtures/age-key.txt" \
+  "$src/scripts/age-key-bootstrap.sh" 2>/dev/null
+check "bootstrap with the wrong identity writes no key" test ! -e "$wrong/.config/sops/age/keys.txt"
+chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \
+  <"$src/home/.chezmoi.toml.tmpl" >"$tmp/rendered.toml"
+check "config runs the bootstrap before reading the source" \
+  grep -qF "command = \"$src/scripts/age-key-bootstrap.sh\"" "$tmp/rendered.toml"
+
+# agents-home script: keyed on the clone's HEAD, so it re-runs after a pull.
+# Only rendered here; running it would clone over the network.
+agents_tmpl=$src/home/.chezmoiscripts/run_onchange_after_30-agents-home.sh.tmpl
+render_for_home() {
+  chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \
+    --override-data "{\"chezmoi\":{\"homeDir\":\"$1\"}}" <"$agents_tmpl"
+}
+check "agents script on a home without agents-home" \
+  grep -q '^# agents-home HEAD: not cloned$' <(render_for_home "$fresh")
+mkdir -p "$fresh/.config/agents"
+git -C "$fresh/.config/agents" init -q
+git -C "$fresh/.config/agents" -c user.name=t -c user.email=t@example.invalid \
+  commit -q --allow-empty -m init
+check "agents script names the clone's HEAD" \
+  grep -q "^# agents-home HEAD: $(git -C "$fresh/.config/agents" rev-parse HEAD)$" <(render_for_home "$fresh")
+
+# dotsecrets on the home chezmoi rendered: no last-sync file, so the hash
+# chezmoi recorded when it wrote the file is the base.
+st_home() { DOTSECRETS_CHEZMOI_STATE=$tmp/state.boltdb ds "$home" status | awk '$3 == ".aws/credentials" {print $2}'; }
+check "dotsecrets: a file chezmoi wrote is in sync" test "$(st_home)" = in-sync
+rm -rf "$home/state"
+echo 'edited after apply' >>"$home/.aws/credentials"
+check "dotsecrets: an edit after a plain apply is local-newer" test "$(st_home)" = local-newer
+check "dotsecrets: and it can be pushed" \
+  env HOME="$home" XDG_STATE_HOME="$home/state" DOTSECRETS_CHEZMOI_STATE="$tmp/state.boltdb" "$src/bin/dotsecrets" push .aws/credentials
+ds "$seed" push --force .aws/credentials >/dev/null
+
+# ready: what .chezmoiignore asks before rendering a Bitwarden file
+ready() { env "$@" "$src/bin/dotsecrets" ready .aws/credentials 2>/dev/null; }
+check "dotsecrets: ready when unlocked" test "$(ready)" = yes
+check "dotsecrets: not ready when locked and no terminal" \
+  test "$(ready -u BW_SESSION_WORK1 XDG_RUNTIME_DIR="$tmp/empty")" = no
+touch "$FAKE_BW_DIR/fixture-work.json.loggedout"
+check "dotsecrets: not ready when logged out" test "$(ready)" = no
+chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \
+  <"$src/home/.chezmoiignore" >"$tmp/loggedout-ignore" 2>/dev/null
+check "dotsecrets: a file it cannot reach is ignored, not emptied" grep -qx '\.aws/credentials' "$tmp/loggedout-ignore"
+rm "$FAKE_BW_DIR/fixture-work.json.loggedout"
+
+# dotsecrets: two machines (seed, other) share the fake vault.
+st() { ds "$1" status | awk -v p="$2" '$3 == p {print $2}'; }
+check "dotsecrets: in sync after push" test "$(st "$seed" .aws/credentials)" = in-sync
+echo 'region = x' >>"$seed/.aws/credentials"
+check "dotsecrets: local edit shows local-newer" test "$(st "$seed" .aws/credentials)" = local-newer
+ds "$seed" push .aws/credentials >/dev/null
+check "dotsecrets: push brings it back in sync" test "$(st "$seed" .aws/credentials)" = in-sync
+other=$tmp/other
+mkdir -p "$other/.aws"
+cp "$seed/.aws/credentials" "$other/.aws/credentials"
+ds "$other" push .aws/credentials >/dev/null
+echo 'from other' >>"$other/.aws/credentials"
+ds "$other" push .aws/credentials >/dev/null
+check "dotsecrets: change from another machine shows vault-newer" \
+  test "$(st "$seed" .aws/credentials)" = vault-newer
+check "dotsecrets: push refuses to overwrite a newer vault" \
+  bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .aws/credentials
+echo 'local too' >>"$seed/.aws/credentials"
+check "dotsecrets: both changed shows CONFLICT" test "$(st "$seed" .aws/credentials)" = CONFLICT
+check "dotsecrets: cat prints the vault content" \
+  cmp -s <(ds "$seed" cat .aws/credentials) "$other/.aws/credentials"
+mkdir -p "$seed/.config/tok" "$seed/.config/bw/personal"
+echo token >"$seed/.config/tok/en"
+ds "$seed" adopt .config/tok/en personal >/dev/null
+check "dotsecrets: adopt adds the path to the manifest" \
+  test "$(yq -r '.bitwardenFiles[".config/tok/en"]' "$src/home/.chezmoidata/bitwarden.yaml")" = personal
+check "dotsecrets: adopt stores it in the right account" \
+  jq -e 'any(.items[]; .name == ".config/tok/en")' "$FAKE_BW_DIR/personal.json" >/dev/null
+check "dotsecrets: unknown path is refused" bash -c '! "$@" 2>/dev/null' _ "$src/bin/dotsecrets" cat .nope
+typo=$tmp/typo
+check "dotsecrets: unknown account is refused" \
+  bash -c '! "$@" 2>/dev/null' _ env HOME="$typo" "$src/bin/dotsecrets" bw persona status
+check "dotsecrets: and no data dir is created for it" test ! -e "$typo/.config/bw/persona"
+ds "$seed" push --force .aws/credentials >/dev/null
+check "dotsecrets: push --force overrides the conflict" test "$(st "$seed" .aws/credentials)" = in-sync
+fresh2=$tmp/fresh2
+mkdir -p "$fresh2/.aws"
+echo 'unrelated' >"$fresh2/.aws/credentials"
+check "dotsecrets: differing file with no history is DIFFERENT" test "$(st "$fresh2" .aws/credentials)" = DIFFERENT
+printf '[imported]\nk = v\n' >"$tmp/import"
+ds "$fresh2" push --force --from "$tmp/import" .aws/credentials >/dev/null
+check "dotsecrets: push --from stores another file" cmp -s <(ds "$fresh2" cat .aws/credentials) "$tmp/import"
+check "dotsecrets: push --from records no sync base" test ! -e "$fresh2/state/dotsecrets/work1/.aws/credentials.sha256"
+head -c 8000 /dev/zero | tr '\0' a >"$seed/.config/tok/en"
+check "dotsecrets: files over the note limit are refused" \
+  bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en
+printf '\xff\xfe' >"$seed/.config/tok/en"
+check "dotsecrets: non-UTF-8 files are refused" \
+  bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en
+
+# Hosts: every host in .chezmoidata/hosts.yaml, and one not listed, renders
+# cleanly; the sway files follow the sway role; and every shell script, as
+# rendered for that host, passes shellcheck.
+# Two sparse entries prove a host may leave out any key, or every key.
+printf '  bare:\n  empty: {}\n' >>"$src/home/.chezmoidata/hosts.yaml"
+for h in $(yq -r '.hosts | keys | .[]' "$src/home/.chezmoidata/hosts.yaml") unlisted; do
+  hh=$tmp/host-$h data="{\"chezmoi\":{\"hostname\":\"$h\"}}"
+  mkdir -p "$hh"
+  if ! chezmoi apply \
+    --source "$src" --destination "$hh" \
+    --config "$tmp/chezmoi.toml" --cache "$tmp/cache" \
+    --persistent-state "$tmp/state-$h.boltdb" --override-data "$data" \
+    --exclude externals,scripts --no-tty --force 2>"$tmp/err"; then
+    fail "$h: renders"
+    sed 's/^/      /' "$tmp/err" >&2
+    continue
+  fi
+  ok "$h: renders"
+  want=$(H=$h yq -r '(.hosts[strenv(H)].roles // []) | contains(["sway"])' "$src/home/.chezmoidata/hosts.yaml")
+  [[ -e "$hh/.config/sway/config" ]] && have=true || have=false
+  check "$h: sway config only with the sway role" test "$have" = "$want"
+  : >"$tmp/sc-fail"
+  for f in "$src"/home/.chezmoiscripts/*.sh.tmpl; do
+    chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \
+      --override-data "$data" <"$f" >"$tmp/rendered.sh"
+    # Only whitespace: the script does not run on this host (chezmoi skips it).
+    [[ -n "$(tr -d "[:space:]" <"$tmp/rendered.sh")" ]] || continue
+    shellcheck "$tmp/rendered.sh" >&2 || echo "$f" >>"$tmp/sc-fail"
+  done
+  for f in "$hh"/.local/bin/*; do
+    shellcheck "$f" >&2 || echo "$f" >>"$tmp/sc-fail"
+  done
+  check "$h: rendered shell scripts pass shellcheck" test ! -s "$tmp/sc-fail"
+done
+
+if ((fails)); then
+  echo "$fails check(s) failed" >&2
+  exit 1
+fi
+echo "all checks passed"

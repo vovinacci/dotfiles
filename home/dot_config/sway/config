@@ -1,0 +1,250 @@
+font pango:JetBrainsMono Nerd Font 12.000000
+floating_modifier Mod4
+default_border pixel 2
+default_floating_border normal 2
+hide_edge_borders none
+focus_wrapping no
+focus_follows_mouse no
+focus_on_window_activation smart
+mouse_warping output
+workspace_layout default
+workspace_auto_back_and_forth no
+client.focused #89b4fa #89b4fa #1a1a2e #89b4fa #89b4fa
+client.focused_inactive #45475a #1a1a2e #cdd6f4 #45475a #45475a
+client.unfocused #313244 #1a1a2e #6c7086 #313244 #313244
+client.urgent #2f343a #900000 #ffffff #900000 #900000
+client.placeholder #000000 #0c0c0c #ffffff #000000 #0c0c0c
+client.background #ffffff
+
+# A `#:` line describes the binding below it; key-help ($mod+/) lists them.
+#: Volume down
+bindsym --locked XF86AudioLowerVolume exec /run/current-system/sw/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+#: Mute microphone
+bindsym --locked XF86AudioMicMute exec /run/current-system/sw/bin/wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+#: Mute audio
+bindsym --locked XF86AudioMute exec /run/current-system/sw/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+#: Next track
+bindsym --locked XF86AudioNext exec /run/current-system/sw/bin/playerctl next
+#: Play or pause media
+bindsym --locked XF86AudioPlay exec /run/current-system/sw/bin/playerctl play-pause
+#: Previous track
+bindsym --locked XF86AudioPrev exec /run/current-system/sw/bin/playerctl previous
+#: Volume up
+bindsym --locked XF86AudioRaiseVolume exec /run/current-system/sw/bin/wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+#: Brightness down
+bindsym --locked XF86MonBrightnessDown exec /run/current-system/sw/bin/ddcutil setvcp 10 - 10
+#: Brightness up
+bindsym --locked XF86MonBrightnessUp exec /run/current-system/sw/bin/ddcutil setvcp 10 + 10
+#: Key help (this list)
+bindsym --to-code Mod4+slash exec /run/current-system/sw/bin/key-help
+#: Previous window on this workspace
+bindsym Alt+Shift+Tab exec /run/current-system/sw/bin/swayr prev-window current-workspace
+#: Next window on this workspace
+bindsym Alt+Tab exec /run/current-system/sw/bin/swayr next-window current-workspace
+#: Go to workspace 10
+bindsym Mod4+0 workspace number 10
+#: Go to workspace 1
+bindsym Mod4+1 workspace number 1
+#: Go to workspace 2
+bindsym Mod4+2 workspace number 2
+#: Go to workspace 3
+bindsym Mod4+3 workspace number 3
+#: Go to workspace 4
+bindsym Mod4+4 workspace number 4
+#: Go to workspace 5
+bindsym Mod4+5 workspace number 5
+#: Go to workspace 6
+bindsym Mod4+6 workspace number 6
+#: Go to workspace 7
+bindsym Mod4+7 workspace number 7
+#: Go to workspace 8
+bindsym Mod4+8 workspace number 8
+#: Go to workspace 9
+bindsym Mod4+9 workspace number 9
+#: Lock screen
+bindsym Mod4+Ctrl+l exec loginctl lock-session
+#: Scratchpad: pick a window
+bindsym Mod4+Ctrl+minus exec /run/current-system/sw/bin/scratchpad-pick
+#: Screenshot region to ~/Pictures
+bindsym Mod4+Ctrl+p exec /run/current-system/sw/bin/grim -g "$(/run/current-system/sw/bin/slurp)" ~/Pictures/$(date +%Y%m%d-%H%M%S).png
+#: Screen-share scale: toggle 2x
+bindsym Mod4+Ctrl+s exec /run/current-system/sw/bin/share-scale
+#: Terminal (Ghostty)
+bindsym Mod4+Return exec /run/current-system/sw/bin/ghostty
+#: Move window to workspace 10
+bindsym Mod4+Shift+0 move container to workspace number 10
+#: Move window to workspace 1
+bindsym Mod4+Shift+1 move container to workspace number 1
+#: Move window to workspace 2
+bindsym Mod4+Shift+2 move container to workspace number 2
+#: Move window to workspace 3
+bindsym Mod4+Shift+3 move container to workspace number 3
+#: Move window to workspace 4
+bindsym Mod4+Shift+4 move container to workspace number 4
+#: Move window to workspace 5
+bindsym Mod4+Shift+5 move container to workspace number 5
+#: Move window to workspace 6
+bindsym Mod4+Shift+6 move container to workspace number 6
+#: Move window to workspace 7
+bindsym Mod4+Shift+7 move container to workspace number 7
+#: Move window to workspace 8
+bindsym Mod4+Shift+8 move container to workspace number 8
+#: Move window to workspace 9
+bindsym Mod4+Shift+9 move container to workspace number 9
+#: Reload sway config
+bindsym Mod4+Shift+c reload
+#: Power menu: lock, log out, sleep, reboot, power off
+bindsym Mod4+Shift+e exec /run/current-system/sw/bin/power-menu
+#: Float or tile window
+bindsym Mod4+Shift+f floating toggle
+#: Move window left
+bindsym Mod4+Shift+h move left
+#: Move window down
+bindsym Mod4+Shift+j move down
+#: Move window up
+bindsym Mod4+Shift+k move up
+#: Move window right
+bindsym Mod4+Shift+l move right
+#: Scratchpad: send window there
+bindsym Mod4+Shift+minus move scratchpad
+#: Do not disturb
+bindsym Mod4+Shift+n exec /run/current-system/sw/bin/swaync-client -d -sw
+#: Desk monitor to the other host
+bindsym Mod4+Shift+m exec ~/.local/bin/monitor-input
+#: Screenshot region to clipboard
+bindsym Mod4+Shift+p exec /run/current-system/sw/bin/grim -g "$(/run/current-system/sw/bin/slurp)" - | /run/current-system/sw/bin/wl-copy
+#: Screen recording: start or stop (region, ~/Videos)
+bindsym Mod4+Shift+r exec /run/current-system/sw/bin/screen-rec
+#: Stop all screen sharing
+bindsym Mod4+Shift+s exec /run/current-system/sw/bin/screencast-stop
+#: Focus between tiled and floating windows
+bindsym Mod4+Shift+space focus mode_toggle
+#: Clipboard history
+bindsym Mod4+Shift+v exec /run/current-system/sw/bin/cliphist list | /run/current-system/sw/bin/wofi --dmenu | /run/current-system/sw/bin/cliphist decode | /run/current-system/sw/bin/wl-copy
+#: Fullscreen
+bindsym Mod4+f fullscreen toggle
+#: Focus left
+bindsym Mod4+h focus left
+#: Focus down
+bindsym Mod4+j focus down
+#: Focus up
+bindsym Mod4+k focus up
+#: Focus right
+bindsym Mod4+l focus right
+#: Scratchpad: show or cycle
+bindsym Mod4+minus scratchpad show
+#: Notification centre
+bindsym Mod4+n exec /run/current-system/sw/bin/swaync-client -t -sw
+#: Screenshot region: annotate, save or copy (satty)
+bindsym Mod4+p exec /run/current-system/sw/bin/grim -g "$(/run/current-system/sw/bin/slurp)" - | /run/current-system/sw/bin/satty --filename - --output-filename ~/Pictures/$(date +%Y%m%d-%H%M%S).png --early-exit --copy-command /run/current-system/sw/bin/wl-copy
+#: Close window
+bindsym Mod4+q kill
+#: Resize mode: h/j/k/l or arrows, Esc to leave
+bindsym Mod4+r mode resize
+#: App launcher
+bindsym Mod4+space exec /run/current-system/sw/bin/wofi --show drun
+#: Window mode: snap halves, thirds, quarters; tabs, stack, split
+bindsym Mod4+w mode "window: h/l/k/j half · y/u/b/n quarter · 1/2/3 third · ⇧1/⇧3 two-thirds · f max · c center · r restore · t tabs · s stack · e split"
+
+input "*" {
+  xkb_layout us,ua
+  xkb_options grp:ctrl_space_toggle,compose:ralt
+}
+
+output "DP-2" {
+  mode 3840x2160@143.963Hz
+  scale 1.0
+}
+
+seat "*" {
+  xcursor_theme catppuccin-mocha-dark-cursors 24
+}
+
+mode "resize" {
+  #: Resize: taller
+  bindsym Down resize grow height 10 px
+  bindsym Escape mode default
+  #: Resize: narrower
+  bindsym Left resize shrink width 10 px
+  bindsym Return mode default
+  #: Resize: wider
+  bindsym Right resize grow width 10 px
+  #: Resize: shorter
+  bindsym Up resize shrink height 10 px
+  #: Resize: narrower
+  bindsym h resize shrink width 10 px
+  #: Resize: taller
+  bindsym j resize grow height 10 px
+  #: Resize: shorter
+  bindsym k resize shrink height 10 px
+  #: Resize: wider
+  bindsym l resize grow width 10 px
+}
+
+mode "window: h/l/k/j half · y/u/b/n quarter · 1/2/3 third · ⇧1/⇧3 two-thirds · f max · c center · r restore · t tabs · s stack · e split" {
+  #: Snap: left third
+  bindsym 1 mode default; exec /run/current-system/sw/bin/window-snap left-third
+  #: Snap: centre third
+  bindsym 2 mode default; exec /run/current-system/sw/bin/window-snap center-third
+  #: Snap: right third
+  bindsym 3 mode default; exec /run/current-system/sw/bin/window-snap right-third
+  #: Snap: restore
+  bindsym BackSpace mode default; exec /run/current-system/sw/bin/window-snap restore
+  bindsym Escape mode default
+  #: Snap: maximise
+  bindsym Return mode default; exec /run/current-system/sw/bin/window-snap maximize
+  #: Snap: left two-thirds
+  bindsym Shift+1 mode default; exec /run/current-system/sw/bin/window-snap left-two-thirds
+  #: Snap: right two-thirds
+  bindsym Shift+3 mode default; exec /run/current-system/sw/bin/window-snap right-two-thirds
+  #: Snap: bottom-left quarter
+  bindsym b mode default; exec /run/current-system/sw/bin/window-snap bottom-left
+  #: Snap: centre
+  bindsym c mode default; exec /run/current-system/sw/bin/window-snap center
+  #: Layout: toggle split direction
+  bindsym e mode default; layout toggle split
+  #: Snap: maximise
+  bindsym f mode default; exec /run/current-system/sw/bin/window-snap maximize
+  #: Snap: left half
+  bindsym h mode default; exec /run/current-system/sw/bin/window-snap left
+  #: Snap: bottom half
+  bindsym j mode default; exec /run/current-system/sw/bin/window-snap bottom
+  #: Snap: top half
+  bindsym k mode default; exec /run/current-system/sw/bin/window-snap top
+  #: Snap: right half
+  bindsym l mode default; exec /run/current-system/sw/bin/window-snap right
+  #: Snap: bottom-right quarter
+  bindsym n mode default; exec /run/current-system/sw/bin/window-snap bottom-right
+  #: Snap: restore
+  bindsym r mode default; exec /run/current-system/sw/bin/window-snap restore
+  #: Layout: stacking
+  bindsym s mode default; layout stacking
+  #: Layout: tabbed
+  bindsym t mode default; layout tabbed
+  #: Snap: top-right quarter
+  bindsym u mode default; exec /run/current-system/sw/bin/window-snap top-right
+  #: Snap: top-left quarter
+  bindsym y mode default; exec /run/current-system/sw/bin/window-snap top-left
+}
+
+exec "/run/current-system/sw/bin/dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE NIXOS_OZONE_WL XCURSOR_THEME XCURSOR_SIZE; systemctl --user reset-failed && systemctl --user start sway-session.target && swaymsg -mt subscribe '[]' || true && systemctl --user stop sway-session.target"
+for_window [all] inhibit_idle fullscreen
+
+# Criteria are regexes matched anywhere in the value, so they are
+# anchored: an app changing its ID should stop matching, not match by
+# accident (pavucontrol 6 is org.pulseaudio.pavucontrol, not pavucontrol).
+# Utility windows open at a readable size in the middle of the screen.
+for_window [app_id="^udiskie$"] floating enable
+for_window [app_id="^Slack$" title="^Huddle:"] floating enable
+for_window [app_id="^\.blueman-manager-wrapped$"] floating enable, resize set 40 ppt 50 ppt, move position center
+for_window [app_id="^org\.pulseaudio\.pavucontrol$"] floating enable, resize set 40 ppt 50 ppt, move position center
+for_window [app_id="^nm-connection-editor$"] floating enable, resize set 40 ppt 50 ppt, move position center
+for_window [app_id="^bitwarden$"] floating enable, resize set 40 ppt 60 ppt, move position center
+# IDEA runs under XWayland (class) or natively (app_id), depending on
+# its awt.toolkit setting.
+for_window [class="^jetbrains-idea$" title="^Welcome to IntelliJ IDEA$"] floating enable
+for_window [app_id="^jetbrains-idea$" title="^Welcome to IntelliJ IDEA$"] floating enable
+# Picture-in-picture video stays on top of every workspace.
+for_window [app_id="^firefox$" title="^Picture-in-Picture$"] floating enable, sticky enable
+
+output * bg #1a1a2e solid_color

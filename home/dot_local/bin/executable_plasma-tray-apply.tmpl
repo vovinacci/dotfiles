@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Hide system tray widgets this host does not need, in every Plasma panel.
+# Rendered by chezmoi per host (trayHide in .chezmoidata/hosts.yaml); run from
+# inside a Plasma session (it talks to plasmashell over D-Bus). chezmoi apply
+# runs it when this file changes.
+set -euo pipefail
+
+{{- $host := get .hosts .chezmoi.hostname | default dict }}
+hide='{{ get $host "trayHide" | default list | join "," }}'
+
+if ! qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+  echo "plasma-tray-apply: plasmashell is not running; run this again from a Plasma session" >&2
+  exit 0
+fi
+
+qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+var hide = '$hide'.split(',').filter(function (s) { return s.length > 0; });
+var out = [];
+panels().forEach(function (p) {
+  p.widgets('org.kde.plasma.systemtray').forEach(function (w) {
+    w.currentConfigGroup = ['General'];
+    var extra = String(w.readConfig('extraItems', '')).split(',').filter(function (s) {
+      return s.length > 0 && hide.indexOf(s) < 0;
+    });
+    w.writeConfig('extraItems', extra);
+    out.push('panel ' + p.id + ': hidden [' + hide.join(', ') + ']');
+  });
+});
+print(out.join('\n'));
+"

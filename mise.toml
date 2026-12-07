@@ -1,0 +1,16 @@
+# Tools for the checks: the prek hooks, tests/run.sh and CI. `mise install`
+# in this checkout gives the versions CI uses (aqua verifies their checksums).
+# chezmoi matches the version nixpkgs ships to the hosts.
+[tools]
+actionlint = "1.7.12"
+age = "1.4.0"
+chezmoi = "2.70.3"
+gitleaks = "8.30.1"
+jq = "1.8.2"
+prek = "0.6.1"
+rumdl = "0.3.11"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+sops = "3.13.3"
+taplo = "0.10.0"
+yq = "4.54.3"

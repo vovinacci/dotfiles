@@ -1,0 +1,12 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/udiskie --appindicator
+
+[Unit]
+After=sway-session.target
+After=tray.target
+Description=udiskie mount daemon
+PartOf=sway-session.target
+Requires=tray.target

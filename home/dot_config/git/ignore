@@ -1,0 +1,52 @@
+# Global excludes: git reads ~/.config/git/ignore when core.excludesFile is unset.
+
+# editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+.vim/
+.metals/
+.bloop/
+.bsp/
+
+# agents
+**/.claude/settings.local.json
+.omc/
+
+# local environment
+.direnv/
+.envrc.local
+.mise.local.toml
+.editorconfig.local
+.env
+.env.local
+.venv/
+
+# build output
+result
+result-*
+target/
+dist/
+vendor/
+node_modules/
+coverage/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+*.class
+
+# terraform state and plans
+.terraform/
+*.tfplan
+*.tfstate
+*.tfstate.backup
+
+# keys
+*.pem
+*.key
+
+# OS
+.DS_Store
+Thumbs.db

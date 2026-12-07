@@ -1,0 +1,18 @@
+# What each host is. Templates ask for a role (or a host setting), never for
+# a hostname; a host not listed here gets no roles.
+#
+# roles:
+#   sway          the sway session: its config, helper units, udiskie, cursor
+#   desk-monitor  shares the Dell G3223Q; monitor-input switches between them
+# trayHide:       Plasma system tray widgets to hide (plasma-tray-apply)
+# monitorInput:   the monitor's VCP 0x60 input this host is on
+#                 (0x0f DisplayPort-1, 0x11 HDMI-1, 0x12 HDMI-2)
+hosts:
+  darkhero:
+    roles: [sway, desk-monitor]
+    trayHide: [org.kde.plasma.battery]
+    monitorInput: "0x0f" # DisplayPort
+  padawan:
+    roles: [desk-monitor]
+    trayHide: []
+    monitorInput: "0x11" # USB4 dock HDMI 2.1; 0x12 if the cable goes into HDMI-2

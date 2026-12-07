@@ -1,0 +1,53 @@
+# The sway session runs only on hosts with the sway role (.chezmoidata/hosts.yaml).
+# The others (Plasma) skip the sway config, the systemd user units that start
+# its helpers and udiskie (Plasma mounts through Solid).
+#
+# The GTK files are not listed: they are create_ seeds on every host. chezmoi
+# writes them only when missing (a fresh home gets the sway look), and from
+# then on Plasma owns them: kde-gtk-config rewrites them from System Settings
+# at each Plasma start.
+{{- $host := get .hosts .chezmoi.hostname | default dict }}
+{{- $sway := has "sway" (get $host "roles" | default list) }}
+{{ if not $sway }}
+.config/sway
+.config/waybar
+.config/swaync
+.config/wofi
+.config/swaylock
+.config/systemd
+.config/udiskie
+.icons
+{{ end }}
+
+# Managed elsewhere, deliberately not tracked here:
+#   .config/nvim              own repo: github.com/vovinacci/nvim-config
+#   .config/tmux/plugins      cloned by tpm (prefix + I)
+#   .config/yazi/{plugins,flavors}  installed by `ya pkg` from package.toml
+#   .ssh/config.d             SOPS ssh_bundle, see README
+.config/nvim
+.config/tmux/plugins
+.config/yazi/plugins
+.config/yazi/flavors
+.ssh/config.d
+.ssh/known_hosts*
+.ssh/control
+.ssh/agent
+
+# Secret files whose sops key is optional: skipped until the key exists in
+# secrets/user.sops.yaml (key names are plain text there; nothing is decrypted).
+{{- $user := include (joinPath .chezmoi.workingTree "secrets/user.sops.yaml") }}
+{{ if not (regexMatch "(?m)^aws_config:" $user) }}
+.aws/config
+{{ end }}
+
+# Bitwarden files (.chezmoidata/bitwarden.yaml): skipped, and left as they
+# are, on a host without bw, jq or yq, or while dotsecrets cannot reach the
+# account (not logged in; locked with no terminal; not pushed yet). It says
+# why on stderr. An ssh key's derived .pub is skipped with it.
+{{- $tools := and (lookPath "bw") (lookPath "jq") (lookPath "yq") }}
+{{- range $path, $account := .bitwardenFiles }}
+{{-   if or (not $tools) (ne (output (joinPath $.chezmoi.workingTree "bin/dotsecrets") "ready" $path | trim) "yes") }}
+{{ $path }}
+{{ $path }}.pub
+{{-   end }}
+{{- end }}

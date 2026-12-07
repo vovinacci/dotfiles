@@ -1,0 +1,8 @@
+[global]
+# The licence is the standard text, not ours to restyle.
+exclude = ["LICENSE.md"]
+
+[MD013]
+# Commands and table rows stay on one line.
+code-blocks = false
+tables = false

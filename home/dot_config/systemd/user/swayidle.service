@@ -1,0 +1,15 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+Environment=PATH=/run/current-system/sw/bin
+ExecStart=/run/current-system/sw/bin/swayidle -w timeout 300 '/run/current-system/sw/bin/pgrep -x swaylock || /run/current-system/sw/bin/swaylock -f' timeout 600 '/run/current-system/sw/bin/swaymsg "output * power off"' resume '/run/current-system/sw/bin/swaymsg "output * power on"' before-sleep '/run/current-system/sw/bin/pgrep -x swaylock || /run/current-system/sw/bin/swaylock -f' lock '/run/current-system/sw/bin/pgrep -x swaylock || /run/current-system/sw/bin/swaylock -f'
+Restart=always
+Type=simple
+
+[Unit]
+After=sway-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+Description=Idle manager for Wayland
+Documentation=man:swayidle(1)
+PartOf=sway-session.target

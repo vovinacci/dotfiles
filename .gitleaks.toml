@@ -1,0 +1,8 @@
+# Default rules, except tests/fixtures/: its age key and sops files are
+# synthetic test data that protects nothing real.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "synthetic test fixtures"
+paths = ['''^tests/fixtures/''']

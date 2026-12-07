@@ -1,0 +1,12 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/blueman-applet
+
+[Unit]
+After=sway-session.target
+After=tray.target
+Description=blueman tray applet and Bluetooth pairing agent
+PartOf=sway-session.target
+Requires=tray.target

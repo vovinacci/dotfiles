@@ -1,0 +1,7 @@
+{
+  "credHelpers": {
+    "europe-west4-docker.pkg.dev": "gcloud",
+    "gcr.io": "gcloud"
+  },
+  "detachKeys": "ctrl-z,z"
+}

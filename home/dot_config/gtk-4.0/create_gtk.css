@@ -1,0 +1,8 @@
+/**
+ * GTK 4 reads the theme configured by gtk-theme-name, but ignores it.
+ * It does however respect user CSS, so import the theme from here.
+ *
+ * Via the system profile, not a /nix/store path: the latter breaks at the
+ * next garbage collection. The theme package is in modules/system/desktop.nix.
+**/
+@import url("file:///run/current-system/sw/share/themes/Catppuccin-GTK-Blue-Dark/gtk-4.0/gtk.css");

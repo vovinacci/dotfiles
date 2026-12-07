@@ -1,0 +1,23 @@
+{{- if and (eq .chezmoi.os "linux") (lookPath "plasma-apply-colorscheme") -}}
+#!/usr/bin/env bash
+# Plasma look shared with sway: the Catppuccin Mocha Blue scheme with sway's
+# deeper background (#1a1a2e), and the same colour as a plain wallpaper
+# instead of a picture, on the desktop and the lock screen. Needs a running Plasma session; skipped otherwise.
+# {{ include "dot_local/share/color-schemes/CatppuccinMochaBlueDeep.colors" | sha256sum }}
+set -euo pipefail
+if ! qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+  echo "plasma-look: no Plasma session, skipped" >&2
+  exit 0
+fi
+plasma-apply-colorscheme CatppuccinMochaBlueDeep
+qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+  desktops().forEach(function (d) {
+    d.wallpaperPlugin = "org.kde.color";
+    d.currentConfigGroup = ["Wallpaper", "org.kde.color", "General"];
+    d.writeConfig("Color", "#1a1a2e");
+  });'
+# Lock screen: the same plain colour.
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.color
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.color \
+  --group General --key Color "#1a1a2e"
+{{- end }}

@@ -1,0 +1,2 @@
+{{- /* Machine-local zsh settings, from secrets/user.sops.yaml. */ -}}
+{{ output "sops" "--decrypt" "--extract" "[\"zsh_local\"]" (joinPath .chezmoi.workingTree "secrets/user.sops.yaml") -}}

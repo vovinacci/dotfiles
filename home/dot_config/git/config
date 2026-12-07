@@ -1,0 +1,101 @@
+[advice]
+	statusHints = false
+
+[alias]
+	a = "add"
+	amend = "commit --amend"
+	b = "branch -v"
+	c = "commit -m"
+	ca = "commit -am"
+	chunkyadd = "add --patch"
+	ci = "commit"
+	co = "checkout"
+	contributors = "shortlog --summary --numbered --email"
+	cp = "cherry-pick -x"
+	d = "diff"
+	dc = "diff --cached"
+	dft = "!GIT_EXTERNAL_DIFF=difft git diff"
+	dftl = "!GIT_EXTERNAL_DIFF=difft git log -p --ext-diff"
+	dfts = "!GIT_EXTERNAL_DIFF=difft git show --ext-diff"
+	filelog = "log -u"
+	last = "diff HEAD^"
+	lg = "log --oneline --graph --decorate --all"
+	mt = "mergetool"
+	nb = "checkout -b"
+	pl = "pull"
+	ps = "push"
+	r = "remote -v"
+	rc = "rebase --continue"
+	recent-branches = "!git for-each-ref --count=15 --sort=-committerdate refs/heads/ --format='%(refname:short)'"
+	rs = "rebase --skip"
+	s = "status"
+	sa = "stash apply"
+	sd = "stash drop"
+	sl = "stash list"
+	snapshot = "!git stash push -m \"snapshot: $(date)\" && git stash apply stash@{0}"
+	snapshots = "!git stash list --grep snapshot"
+	ss = "stash"
+	st = "status"
+	t = "tag -n"
+	uncommit = "reset --soft HEAD^"
+	undo = "reset HEAD~1 --mixed"
+	unstage = "reset HEAD"
+
+[apply]
+	whitespace = "nowarn"
+
+[branch]
+	autosetupmerge = true
+
+[core]
+	autocrlf = false
+
+[delta]
+	line-numbers = true
+	navigate = true
+	side-by-side = true
+	syntax-theme = "Catppuccin Mocha"
+
+[diff]
+	algorithm = "patience"
+	colorMoved = "default"
+	mnemonicprefix = true
+
+[format]
+	pretty = "%C(blue)%ad%Creset %C(yellow)%h%C(green)%d%Creset %C(blue)%s %C(magenta) [%an]%Creset"
+
+[init]
+	defaultBranch = "main"
+
+[interactive]
+	diffFilter = "delta --color-only"
+
+[log]
+	date = "format:%d %b %Y %H:%M:%S %z"
+
+[merge]
+	conflictstyle = "zdiff3"
+	summary = true
+	verbosity = 1
+
+[pager]
+	blame = "delta"
+	diff = "delta"
+	log = "delta"
+	show = "delta"
+
+[pull]
+	rebase = true
+
+[push]
+	autoSetupRemote = true
+	default = "upstream"
+
+[rerere]
+	enabled = true
+
+[url "git@github.com:"]
+	insteadOf = "https://github.com/"
+
+[include]
+	path = "~/.config/git/user"

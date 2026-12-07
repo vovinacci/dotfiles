@@ -1,0 +1,12 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/wl-paste --watch /run/current-system/sw/bin/cliphist -max-items 200 store
+Restart=on-failure
+Type=simple
+
+[Unit]
+After=sway-session.target
+Description=Clipboard management daemon
+PartOf=sway-session.target

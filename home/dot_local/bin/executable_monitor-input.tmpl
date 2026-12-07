@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Switch the shared desk monitor (Dell G3223Q) between the hosts that have the
+# desk-monitor role in .chezmoidata/hosts.yaml, over DDC/CI. Needs ddcutil and
+# membership in the i2c group (nixos-config desktop-common.nix).
+#
+#   monitor-input            switch to the other host (bound to Super+Shift+M)
+#   monitor-input <host>     switch to that host
+#   monitor-input status     print the active input
+#
+# The monitor only answers DDC/CI on the input it is showing, so run this
+# from the host currently on screen.
+set -euo pipefail
+
+model="DELL G3223Q"
+declare -A input=(
+{{- range $name, $h := .hosts }}
+{{-   $h = $h | default dict }}
+{{-   if has "desk-monitor" (get $h "roles" | default list) }}
+{{-     if not (hasKey $h "monitorInput") }}{{ fail (printf "hosts.%s has the desk-monitor role but no monitorInput" $name) }}{{ end }}
+  [{{ $name }}]={{ get $h "monitorInput" }}
+{{-   end }}
+{{- end }}
+)
+
+ddc() { ddcutil --model "$model" "$@"; }
+
+case "${1:-other}" in
+status)
+  ddc getvcp 60
+  ;;
+other)
+  host=$(hostname -s)
+  [[ -n "${input[$host]:-}" ]] || {
+    echo "monitor-input: $host has no desk-monitor role; name a target" >&2
+    exit 2
+  }
+  others=()
+  for h in "${!input[@]}"; do [[ $h == "$host" ]] || others+=("$h"); done
+  ((${#others[@]} == 1)) || {
+    echo "monitor-input: ${#others[@]} other hosts; name a target: ${others[*]}" >&2
+    exit 2
+  }
+  ddc setvcp 60 "${input[${others[0]}]}" --noverify
+  ;;
+*)
+  [[ -n "${input[$1]:-}" ]] || {
+    echo "usage: monitor-input [${!input[*]}|status]" >&2
+    exit 2
+  }
+  ddc setvcp 60 "${input[$1]}" --noverify
+  ;;
+esac

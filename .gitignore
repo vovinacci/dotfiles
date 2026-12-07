@@ -1,0 +1,7 @@
+# Only encrypted files belong in secrets/: a decrypted copy left there by
+# hand must never be committed.
+/secrets/*
+!/secrets/*.sops.yaml
+
+# Per-machine tool overrides.
+/mise.local.toml

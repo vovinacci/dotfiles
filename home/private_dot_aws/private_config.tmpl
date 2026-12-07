@@ -1,0 +1,3 @@
+{{- /* AWS profiles, from secrets/user.sops.yaml. Skipped by .chezmoiignore
+       until the aws_config key exists. Credentials stay out of git. */ -}}
+{{ output "sops" "--decrypt" "--extract" "[\"aws_config\"]" (joinPath .chezmoi.workingTree "secrets/user.sops.yaml") -}}

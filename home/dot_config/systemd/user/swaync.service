@@ -1,0 +1,15 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+BusName=org.freedesktop.Notifications
+ExecStart=/run/current-system/sw/bin/swaync
+Restart=on-failure
+Type=dbus
+
+[Unit]
+After=sway-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+Description=Swaync notification daemon
+Documentation=https://github.com/ErikReider/SwayNotificationCenter
+PartOf=sway-session.target

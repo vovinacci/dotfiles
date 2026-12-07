@@ -1,0 +1,129 @@
+[[mgr.prepend_keymap]]
+desc = "Enter dir / open file"
+on = "l"
+run = "plugin smart-enter"
+
+[[mgr.prepend_keymap]]
+desc = "Filter (smart)"
+on = "f"
+run = "plugin smart-filter"
+
+[[mgr.prepend_keymap]]
+desc = "Jump to char"
+on = "F"
+run = "plugin jump-to-char"
+
+[[mgr.prepend_keymap]]
+desc = "Jump to bookmark"
+on = "'"
+run = "plugin bookmarks jump"
+
+[[mgr.prepend_keymap]]
+desc = "Git (lazygit)"
+on = ["=", "g"]
+run = "plugin lazygit"
+
+[[mgr.prepend_keymap]]
+desc = "Chmod selection"
+on = ["=", "c"]
+run = "plugin chmod"
+
+[[mgr.prepend_keymap]]
+desc = "Diff hovered vs selected"
+on = ["=", "d"]
+run = "plugin diff"
+
+[[mgr.prepend_keymap]]
+desc = "Yank file to clipboard"
+on = ["=", "y"]
+run = "plugin wl-clipboard"
+
+[[mgr.prepend_keymap]]
+desc = "Archive (compress)"
+on = ["=", "a"]
+run = "plugin ouch"
+
+[[mgr.prepend_keymap]]
+desc = "Volumes (mount manager)"
+on = ["=", "v"]
+run = "plugin mount"
+
+[[mgr.prepend_keymap]]
+desc = "Mark (save bookmark)"
+on = ["=", "m"]
+run = "plugin bookmarks save"
+
+[[mgr.prepend_keymap]]
+desc = "Delete bookmark"
+on = ["=", "x"]
+run = "plugin bookmarks delete"
+
+[[mgr.prepend_keymap]]
+desc = "View hovered file in less"
+on = ["=", "l"]
+run = "shell 'less -R -- %h' --block"
+
+[[mgr.prepend_keymap]]
+desc = "Maximize or restore preview"
+on = ["=", "p"]
+run = "plugin toggle-pane max-preview"
+
+[[mgr.prepend_keymap]]
+desc = "Undo delete (restore from trash)"
+on = ["=", "u"]
+run = "plugin restore"
+
+[[mgr.prepend_keymap]]
+desc = "Restore from trash (pick)"
+on = ["=", "U"]
+run = "plugin restore -- --interactive"
+
+[[mgr.prepend_keymap]]
+desc = "Paste into hovered dir or cwd"
+on = "p"
+run = "plugin smart-paste"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 1"
+on = "1"
+run = "plugin relative-motions 1"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 2"
+on = "2"
+run = "plugin relative-motions 2"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 3"
+on = "3"
+run = "plugin relative-motions 3"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 4"
+on = "4"
+run = "plugin relative-motions 4"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 5"
+on = "5"
+run = "plugin relative-motions 5"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 6"
+on = "6"
+run = "plugin relative-motions 6"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 7"
+on = "7"
+run = "plugin relative-motions 7"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 8"
+on = "8"
+run = "plugin relative-motions 8"
+
+[[mgr.prepend_keymap]]
+desc = "Relative motion 9"
+on = "9"
+run = "plugin relative-motions 9"

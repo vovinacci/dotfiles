@@ -1,0 +1,44 @@
+# ~/.zshenv - read by every zsh (interactive, scripts, ssh commands).
+# Keep it to environment only; interactive setup belongs in ~/.zshrc.
+#
+# NixOS installs the programs (see /etc/nixos/modules/system/), this configures them.
+
+# --- PATH ---------------------------------------------------------------
+# typeset -U keeps entries unique, so re-sourcing never duplicates them.
+typeset -U path PATH
+path=(
+  "$HOME/.local/bin"
+  "$HOME/go/bin"                  # GOPATH stays Go's default ~/go
+  "$HOME/.local/share/mise/shims" # mise for anything that never runs `mise activate`:
+  $path                           # scripts, `zsh -c`, ssh commands, Claude Code hooks
+)
+export PATH
+
+# --- environment --------------------------------------------------------
+export LESS="-F -g -i -M -R -S -w -X -z-4"
+export CLOUDSDK_PYTHON_SITEPACKAGES=1
+export CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK=true
+
+export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+export DFT_DISPLAY=side-by-side
+export DFT_BACKGROUND=dark
+
+# EDITOR for every host, not only where NixOS sets it. VISUAL is what git, crontab
+# and less check first.
+export EDITOR=nvim VISUAL=nvim
+
+# rg reads no config file unless this points at one.
+export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/ripgreprc"
+
+# tmux sockets in the per-user 0700 runtime dir rather than /tmp, when it
+# exists.
+[[ -n "$XDG_RUNTIME_DIR" ]] && export TMUX_TMPDIR="$XDG_RUNTIME_DIR"
+
+# --- gpg-agent as the SSH agent (YubiKey) -------------------------------
+# programs.gnupg.agent.enableSSHSupport already exports SSH_AUTH_SOCK for the
+# session; this covers zsh started outside it. Never override a forwarded
+# agent from an incoming ssh connection.
+if [[ -z "$SSH_CONNECTION" && -z "$SSH_AUTH_SOCK" ]] && (( $+commands[gpgconf] )); then
+  unset SSH_AGENT_PID
+  export SSH_AUTH_SOCK="$(gpgconf --list-dirs agent-ssh-socket)"
+fi

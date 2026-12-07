@@ -1,0 +1,156 @@
+[
+  {
+    "bluetooth": {
+      "format": "󰂯 {status}",
+      "format-connected": "󰂱 {device_alias}",
+      "format-disabled": "",
+      "on-click": "/run/current-system/sw/bin/blueman-manager",
+      "tooltip-format": "{controller_alias} · {controller_address}\n{num_connections} connected",
+      "tooltip-format-connected": "{device_enumerate}",
+      "tooltip-format-enumerate-connected": "{device_alias} · {device_address}"
+    },
+    "clock": {
+      "format": "{:%a %d %b  %H:%M}",
+      "tooltip": false
+    },
+    "cpu": {
+      "format": "󰘚 {usage}%"
+    },
+    "custom/notification": {
+      "escape": true,
+      "exec": "/run/current-system/sw/bin/swaync-client -swb",
+      "format": "{icon}",
+      "format-icons": {
+        "dnd-inhibited-none": "󰂛 ",
+        "dnd-inhibited-notification": "󰂛 ",
+        "dnd-none": "󰂛 ",
+        "dnd-notification": "󰂛 ",
+        "inhibited-none": "󰂚 ",
+        "inhibited-notification": "󱅫 ",
+        "none": "󰂚 ",
+        "notification": "󱅫 "
+      },
+      "on-click": "/run/current-system/sw/bin/swaync-client -t -sw",
+      "on-click-right": "/run/current-system/sw/bin/swaync-client -d -sw",
+      "return-type": "json",
+      "tooltip": false
+    },
+    "custom/power": {
+      "format": "⏻ ",
+      "on-click": "power-menu",
+      "tooltip": false
+    },
+    "disk": {
+      "format": "󰋊 {percentage_used}%",
+      "interval": 30,
+      "path": "/persist",
+      "tooltip-format": "{used} / {total}"
+    },
+    "height": 45,
+    "idle_inhibitor": {
+      "format": "idle: {icon}",
+      "format-icons": {
+        "activated": " ",
+        "deactivated": " "
+      }
+    },
+    "layer": "top",
+    "memory": {
+      "format": "󰍛 {percentage}%"
+    },
+    "modules-center": [
+      "clock"
+    ],
+    "modules-left": [
+      "sway/workspaces",
+      "sway/mode",
+      "mpris"
+    ],
+    "modules-right": [
+      "privacy",
+      "idle_inhibitor",
+      "disk",
+      "temperature",
+      "cpu",
+      "memory",
+      "bluetooth",
+      "pulseaudio",
+      "network",
+      "sway/language",
+      "tray",
+      "custom/notification",
+      "custom/power"
+    ],
+    "mpris": {
+      "format": "{status_icon} {artist} \"{title}\"",
+      "max-length": 50,
+      "on-click": "/run/current-system/sw/bin/swaymsg '[app_id=\"spotify\"] focus'",
+      "on-click-middle": "/run/current-system/sw/bin/playerctl play-pause",
+      "status-icons": {
+        "paused": "⏸",
+        "playing": "󰓇 ",
+        "stopped": "■"
+      },
+      "tooltip": false
+    },
+    "network": {
+      "format-disconnected": "󰤭",
+      "format-ethernet": "󰈀 {ipaddr}",
+      "format-linked": "󰈀 (no IP)",
+      "format-wifi": "󰤨 {essid}",
+      "tooltip": false
+    },
+    "privacy": {
+      "icon-size": 22,
+      "icon-spacing": 4,
+      "modules": [
+        {
+          "tooltip": true,
+          "tooltip-icon-size": 40,
+          "type": "screenshare"
+        },
+        {
+          "tooltip": true,
+          "tooltip-icon-size": 40,
+          "type": "audio-in"
+        }
+      ],
+      "transition-duration": 250
+    },
+    "pulseaudio": {
+      "format": "{icon} {volume}%",
+      "format-icons": {
+        "default": [
+          "󰕿",
+          "󰖀",
+          "󰕾"
+        ]
+      },
+      "format-muted": "󰝟",
+      "on-click": "/run/current-system/sw/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    "spacing": 15,
+    "sway/language": {
+      "format": "⌨ {short}",
+      "on-click": "/run/current-system/sw/bin/swaymsg input '*' xkb_switch_layout next",
+      "tooltip": false
+    },
+    "sway/mode": {
+      "format": "{}"
+    },
+    "sway/workspaces": {
+      "all-outputs": false,
+      "disable-scroll": true
+    },
+    "temperature": {
+      "critical-threshold": 85,
+      "format": "󰔏 {temperatureC}°C",
+      "format-critical": "󰸁 {temperatureC}°C",
+      "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
+      "input-filename": "temp1_input"
+    },
+    "tray": {
+      "spacing": 15
+    }
+  }
+]

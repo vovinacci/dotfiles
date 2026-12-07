@@ -1,0 +1,19 @@
+[Install]
+WantedBy=tray.target
+WantedBy=sway-session.target
+
+[Service]
+ExecReload=/run/current-system/sw/bin/kill -SIGUSR2 $MAINPID
+ExecStart=/run/current-system/sw/bin/waybar
+KillMode=mixed
+Restart=on-failure
+
+[Unit]
+After=sway-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+Description=Highly customizable Wayland bar for Sway and Wlroots based compositors.
+Documentation=https://github.com/Alexays/Waybar/wiki
+PartOf=tray.target
+PartOf=sway-session.target
+X-Reload-Triggers={{ .chezmoi.homeDir }}/.config/waybar/config
+X-Reload-Triggers={{ .chezmoi.homeDir }}/.config/waybar/style.css

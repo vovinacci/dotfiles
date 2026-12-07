@@ -1,0 +1,4 @@
+# SYNTHETIC stand-in for the YubiKey identity in tests/run.sh; protects nothing real.
+# created: 2026-12-07T17:22:02+02:00
+# public key: age1cxg03k9ylpd3c4l46j8ac24jvvcs2y94udlq9cnqfr7r5lgqg9xqgjwwqk
+AGE-SECRET-KEY-1Y3Q2K27VQ2RRCWM6DGJLSH703DGWAJZ94P9EXPG7A2M5Z6X89FXQ7DY77J

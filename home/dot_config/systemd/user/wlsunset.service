@@ -1,0 +1,11 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/wlsunset -L30.500000 -T6500 -g1.000000 -l50.400000 -t4000
+
+[Unit]
+After=sway-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+Description=Day/night gamma adjustments for Wayland compositors.
+PartOf=sway-session.target

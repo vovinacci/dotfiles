@@ -1,0 +1,10 @@
+{{- if and (eq .chezmoi.os "linux") (lookPath "kwriteconfig6") -}}
+#!/usr/bin/env bash
+# Plasma global shortcuts for the commands in ~/.local/share/applications.
+# Plasma owns kglobalshortcutsrc, so only these keys are written; they take
+# effect at the next Plasma login.
+# {{ include "dot_local/share/applications/net.local.monitor-input.desktop.tmpl" | sha256sum }}
+set -euo pipefail
+kwriteconfig6 --file kglobalshortcutsrc --group services --group net.local.monitor-input.desktop \
+  --key _launch "Meta+Shift+M"
+{{- end }}

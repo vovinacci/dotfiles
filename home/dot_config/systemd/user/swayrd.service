@@ -1,0 +1,13 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+Environment=RUST_BACKTRACE=1
+ExecStart=/run/current-system/sw/bin/swayrd
+Restart=on-failure
+
+[Unit]
+After=sway-session.target
+Description=A window-switcher & more for sway
+Documentation=https://sr.ht/~tsdh/swayr
+PartOf=sway-session.target

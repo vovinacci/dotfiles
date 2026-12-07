@@ -1,0 +1,12 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/autotiling
+Restart=always
+Type=simple
+
+[Unit]
+After=sway-session.target
+Description=Split orientation manager
+PartOf=sway-session.target

@@ -1,0 +1,11 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/window-snap --daemon
+Restart=on-failure
+
+[Unit]
+After=sway-session.target
+Description=Apply pending sway window snaps when windows open
+PartOf=sway-session.target

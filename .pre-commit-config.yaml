@@ -1,0 +1,49 @@
+# prek runs these on commit (`prek install` once per clone) and in CI
+# (`prek run --all-files`). The tools come from mise.toml.
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: detect-private-key
+        exclude: ^tests/fixtures/
+
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types_or: [bash, sh]
+        exclude: \.tmpl$ # tests/run.sh checks them as rendered
+      - id: shfmt
+        name: shfmt
+        entry: shfmt -i 2 -d
+        language: system
+        types_or: [bash, sh]
+        exclude: \.tmpl$ # tests/run.sh checks them as rendered
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        files: ^\.github/workflows/
+      - id: rumdl
+        name: rumdl (markdown)
+        entry: rumdl check
+        language: system
+        types: [markdown]
+      - id: taplo
+        name: taplo (toml format)
+        entry: taplo fmt --check
+        language: system
+        types: [toml]
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks dir --no-banner --redact
+        language: system
+        pass_filenames: false

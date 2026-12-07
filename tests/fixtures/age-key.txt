@@ -1,0 +1,4 @@
+# SYNTHETIC test identity for tests/run.sh only; it protects nothing real.
+# created: 2026-12-07T17:18:39+02:00
+# public key: age1ne9cku9mejrrgjzsqdcfgalc7ke80h86whhggk6aucdyl9gwe9pssp5jd4
+AGE-SECRET-KEY-1YXNK0K7RJ3VM4XZLJDSJFGAYZGAPFUYRQA084VQVL3RDUVEZH57Q67VK4S

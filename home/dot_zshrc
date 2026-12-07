@@ -1,0 +1,171 @@
+# ~/.zshrc - interactive zsh. Managed by chezmoi (`chezmoi cd` opens the source).
+#
+# Plugins are found by probing a list of candidate paths rather than a single
+# hardcoded one: the NixOS system profile (modules/system/shell.nix in
+# nixos-config), a nix profile, or a plain git clone under ~/.zsh/plugins.
+# Anything not found is skipped silently.
+
+# src_first <file>... - source the first candidate that exists, return 1 if none
+src_first() {
+  local f
+  for f in "$@"; do
+    [[ -r "$f" ]] && { source "$f"; return 0; }
+  done
+  return 1
+}
+
+# Plugin roots, most specific first.
+typeset -a ZPLUG_ROOTS
+ZPLUG_ROOTS=(
+  /run/current-system/sw/share          # NixOS system profile
+  "$HOME/.zsh/plugins"                  # plain git clones
+  "$HOME/.nix-profile/share"            # nix on a non-NixOS host
+)
+# _zp <relative paths...> - expand each candidate under every root
+_zp() {
+  local root rel
+  for root in $ZPLUG_ROOTS; do
+    for rel in "$@"; do print -r -- "$root/$rel"; done
+  done
+}
+
+# --- history ------------------------------------------------------------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=100000
+SAVEHIST=100000
+setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
+setopt INC_APPEND_HISTORY SHARE_HISTORY HIST_FCNTL_LOCK
+setopt HIST_SAVE_NO_DUPS HIST_REDUCE_BLANKS HIST_FIND_NO_DUPS
+
+# --- options ------------------------------------------------------------
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+# EXTENDED_GLOB makes ^, ~ and # glob operators: quote git revisions such as
+# 'HEAD^' or write HEAD~1. NO_CLOBBER: > refuses to overwrite, >| forces.
+setopt EXTENDED_GLOB GLOB_DOTS NO_CLOBBER
+
+# --- vi mode ------------------------------------------------------------
+# Read by oh-my-zsh's vi-mode plugin, so both must be set before it loads.
+export VI_MODE_SET_CURSOR=true
+export VI_MODE_RESET_PROMPT_ON_MODE_CHANGE=true
+
+# --- oh-my-zsh ----------------------------------------------------------
+# Theme is empty on purpose: powerlevel10k is loaded as a plugin below.
+# A git checkout installed by chezmoi (run_onchange_after_05-oh-my-zsh), not a
+# package, so `omz update` works.
+_d="${XDG_DATA_HOME:-$HOME/.local/share}/oh-my-zsh"
+[[ -d "$_d" ]] && export ZSH="$_d"
+unset _d
+export ZSH_CACHE_DIR="$HOME/.cache/oh-my-zsh"
+[[ -d "$ZSH_CACHE_DIR/completions" ]] || mkdir -p "$ZSH_CACHE_DIR/completions"
+ZSH_THEME=""
+plugins=(
+  docker gh git golang helm history kind kubectl minikube
+  python sbt sudo terraform tmux vi-mode
+)
+[[ -n "$ZSH" ]] && src_first "$ZSH/oh-my-zsh.sh"
+
+# --- prompt -------------------------------------------------------------
+src_first $(_zp zsh/themes/powerlevel10k/powerlevel10k.zsh-theme powerlevel10k/powerlevel10k.zsh-theme zsh-powerlevel10k/powerlevel10k.zsh-theme)
+[[ -r ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+# --- completion menus (fzf-tab) -----------------------------------------
+# Must load after compinit, which oh-my-zsh runs.
+src_first $(_zp fzf-tab/fzf-tab.plugin.zsh zsh-fzf-tab/fzf-tab.plugin.zsh)
+# zsh's own menu off, so fzf-tab can take over TAB
+zstyle ':completion:*' menu no
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons=auto $realpath'
+zstyle ':fzf-tab:complete:z:*'  fzf-preview 'eza -1 --color=always --icons=auto $realpath'
+# accept the selection and complete the next component with /
+zstyle ':fzf-tab:*' continuous-trigger '/'
+
+src_first $(_zp zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh zsh-autosuggestions/zsh-autosuggestions.zsh)
+
+# --- tool integrations --------------------------------------------------
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+# Set-but-empty makes fzf skip its Ctrl-R binding, leaving Ctrl-R to atuin
+# regardless of the order the two are initialised in.
+export FZF_CTRL_R_COMMAND=
+export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
+# Catppuccin Mocha, blue accent
+export FZF_DEFAULT_OPTS=" \
+  --color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 \
+  --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#89b4fa \
+  --color=marker:#89b4fa,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
+  --color=selected-bg:#45475a"
+(( $+commands[fzf]    )) && source <(fzf --zsh)
+(( $+commands[mise]   )) && eval "$(mise activate zsh)"
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
+# Ctrl-R opens atuin; up-arrow stays with history-substring-search below.
+(( $+commands[atuin]  )) && eval "$(atuin init zsh --disable-up-arrow)"
+
+# --- aliases ------------------------------------------------------------
+alias eza='eza --icons auto --git --group'
+alias ls='eza'
+alias la='eza -a'
+alias ll='eza -la'
+alias lla='eza -la'
+alias lt='eza --tree'
+alias cat='bat --paging=never'
+alias man='batman'
+
+# --- functions ----------------------------------------------------------
+# yazi wrapper: on quit, cd the shell to the directory yazi was in
+function y() {
+  local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+  command yazi "$@" --cwd-file="$tmp"
+  IFS= read -r -d '' cwd < "$tmp"
+  [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd" || builtin true
+  command rm -f -- "$tmp"
+}
+
+# run a command in every immediate subdirectory
+function run_in_subdirs() {
+  local cmd="$@"
+  for dir in */; do
+    [[ -d "$dir" ]] || continue
+    echo "\n==> $dir"
+    (cd "$dir" && eval "$cmd")
+  done
+}
+alias rsub=run_in_subdirs
+
+# list open PRs for a GitHub org, optionally filtered by topic
+function gh_prs() {
+  local org="${1:?Usage: gh_prs <org> [topic]}"
+  local topic="$2"
+  local filter=""
+  [[ -n "$topic" ]] && filter="--topic $topic"
+  gh repo list "$org" --limit 1000 $filter --json name -q '.[].name' | \
+    while read repo; do
+      gh pr list --repo "$org/$repo" --state open --json title,url,author
+    done | jq -cr '.[] | select(. != null) | "title: \(.title)\nurl:   \(.url) (\(.author.login))\n"'
+}
+
+# Bitwarden CLI, one data dir (login, server, cache) per account
+bw-personal()   { BITWARDENCLI_APPDATA_DIR=~/.config/bw/personal bw "$@" }
+
+# agent seats (agents-home): launchers and the default CLAUDE_CONFIG_DIR
+[[ -r ~/.config/agents/shell/agents.sh ]] && source ~/.config/agents/shell/agents.sh
+
+# private aliases, tokens, work-specific settings (not in any repo)
+[[ -r ~/.config/zsh/local.zsh ]] && source ~/.config/zsh/local.zsh
+
+# --- last: highlighting, then history search ----------------------------
+# zsh-syntax-highlighting must be sourced near the end; history-substring-search
+# after it, so its widgets are highlighted.
+src_first $(_zp zsh-syntax-highlighting/zsh-syntax-highlighting.zsh zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh)
+if src_first $(_zp zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh zsh-history-substring-search/zsh-history-substring-search.zsh); then
+  bindkey "^[[A" history-substring-search-up
+  bindkey "^[[B" history-substring-search-down
+  bindkey -M vicmd 'k' history-substring-search-up
+  bindkey -M vicmd 'j' history-substring-search-down
+fi
+
+# atuin >= 18.16 binds '?' on an empty buffer to its AI assistant; restore
+# plain '?'. Must come after the atuin init above.
+bindkey '?' self-insert
+
+unset -f src_first _zp
+unset ZPLUG_ROOTS

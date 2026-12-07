@@ -1,0 +1,10 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/libexec/polkit-gnome-authentication-agent-1
+
+[Unit]
+After=sway-session.target
+Description=GNOME PolicyKit Agent
+PartOf=sway-session.target

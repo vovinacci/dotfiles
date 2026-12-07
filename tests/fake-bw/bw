@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Stand-in for the Bitwarden CLI in tests/run.sh: the commands bin/dotsecrets
+# uses, against one JSON store per account in $FAKE_BW_DIR (account = the
+# basename of BITWARDENCLI_APPDATA_DIR). Unlocked when BW_SESSION=fake-session.
+# shellcheck disable=SC2016 # the single-quoted strings are jq programs
+set -euo pipefail
+store=$FAKE_BW_DIR/$(basename "$BITWARDENCLI_APPDATA_DIR").json
+[[ -f "$store" ]] || echo '{"folders": [], "items": []}' >"$store"
+locked() { [[ "${BW_SESSION:-}" != fake-session ]]; }
+loggedout() { [[ -f "$store.loggedout" ]]; }
+need_unlocked() { if locked; then
+  echo "Vault is locked." >&2
+  exit 1
+fi; }
+decode() { base64 -d; }
+save() { jq "$@" "$store" >"$store.new" && mv "$store.new" "$store"; }
+
+case "$1 ${2:-}" in
+"status "*) if loggedout; then echo '{"status":"unauthenticated"}'; elif locked; then echo '{"status":"locked"}'; else echo '{"status":"unlocked"}'; fi ;;
+"lock "*) ;;
+"unlock "*) echo fake-session ;;
+"sync "*) need_unlocked ;;
+"encode "*) base64 -w0 ;;
+"list folders")
+  need_unlocked
+  jq -c --arg s "${4:-}" '[.folders[] | select(.name | contains($s))]' "$store"
+  ;;
+"list items")
+  need_unlocked
+  jq -c --arg f "$4" '[.items[] | select(.folderId == $f)]' "$store"
+  ;;
+"create folder" | "create item")
+  need_unlocked
+  obj=$(decode | jq -c --arg id "$2-$RANDOM$RANDOM" '. + {id: $id}')
+  save --argjson o "$obj" --arg k "${2}s" '.[$k] += [$o]'
+  echo "$obj"
+  ;;
+"edit item")
+  need_unlocked
+  obj=$(decode)
+  save --argjson o "$obj" --arg id "$3" '.items |= map(if .id == $id then $o else . end)'
+  echo "$obj"
+  ;;
+*)
+  echo "fake bw: unsupported: $*" >&2
+  exit 2
+  ;;
+esac

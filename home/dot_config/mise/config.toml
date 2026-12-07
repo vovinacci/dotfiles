@@ -1,0 +1,12 @@
+[settings]
+all_compile = false
+# Precompiled ruby (jdx/ruby) runs on NixOS; ruby-build from source fails here.
+ruby.compile = false
+
+[tools]
+deno = "2"
+go = "1.27"
+java = "temurin-21"
+node = "24"
+python = "3.14"
+ruby = "3.4"

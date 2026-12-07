@@ -1,0 +1,7 @@
+{{- /* Rendered into ~/.config/chezmoi/chezmoi.toml by `chezmoi init`. The
+       source stays in chezmoi's default place, ~/.local/share/chezmoi. */ -}}
+
+# The age key must exist before the sops templates render, which happens
+# while the source state is read; see scripts/age-key-bootstrap.sh.
+[hooks.read-source-state.pre]
+command = {{ joinPath .chezmoi.workingTree "scripts/age-key-bootstrap.sh" | quote }}

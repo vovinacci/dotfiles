@@ -1,0 +1,2 @@
+{{- /* ssh private key, from Bitwarden (.chezmoidata/bitwarden.yaml). */ -}}
+{{ output (joinPath .chezmoi.workingTree "bin/dotsecrets") "cat" ".ssh/keys/vagrants/id_ed25519_vagrants" -}}

@@ -1,0 +1,11 @@
+[Install]
+WantedBy=sway-session.target
+
+[Service]
+ExecStart=/run/current-system/sw/bin/wl-paste --primary --watch /run/current-system/sw/bin/cliphist -max-items 200 store
+Restart=on-failure
+
+[Unit]
+After=sway-session.target
+Description=Clipboard history (primary selection)
+PartOf=sway-session.target

@@ -1,0 +1,25 @@
+{{- $agents := joinPath .chezmoi.homeDir ".config/agents" -}}
+#!/usr/bin/env bash
+# agents-home (seats, personal rules, owned settings) is its own repo in
+# ~/.config/agents: cloned here when missing, then `agents install` wires the
+# seats for this host. A script rather than an external, because the repo is
+# private and runs after 06-ssh-bundle has put the ssh keys in place.
+# Runs again when agents-home's HEAD moves (git pull there, then apply). A
+# broken clone renders "none" instead of failing the whole apply.
+# agents-home HEAD: {{ if stat (joinPath $agents ".git") }}{{ output "sh" "-c" "git -C \"$1\" rev-parse -q --verify HEAD || echo none" "sh" $agents | trim }}{{ else }}not cloned{{ end }}
+set -euo pipefail
+dir={{ $agents | quote }}
+if [[ ! -d "$dir/.git" ]]; then
+  if [[ -e "$dir" ]]; then
+    echo "agents-home: $dir exists but is not a git checkout; move it aside and re-apply" >&2
+    exit 1
+  fi
+  # A fresh machine has no known_hosts entry for GitHub; pin its published
+  # ed25519 host key instead of a host-key prompt (or trust on first use).
+  kh=$(mktemp)
+  trap 'rm -f "$kh"' EXIT
+  echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >"$kh"
+  GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=$kh -o StrictHostKeyChecking=yes" \
+    git clone --quiet git@github.com:vovinacci/agents-home.git "$dir"
+fi
+"$dir/bin/agents" install
