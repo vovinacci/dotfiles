@@ -3,8 +3,8 @@
 # (prefix + U in tmux) and nvim-config, which 45-nvim.sh keeps on main.
 # run_onchange: a later apply does not re-check, so re-run it by hand
 # (chezmoi state delete-bucket --bucket=entryState) after deleting a clone.
-# GIT_CONFIG_GLOBAL=/dev/null drops the https -> ssh insteadOf rewrite, so a
-# fresh machine can clone before its ssh keys exist.
+# GIT_CONFIG_GLOBAL=/dev/null keeps the user's git config (signing, url
+# rewrites) out of these clones, so a fresh machine clones before its keys exist.
 set -euo pipefail
 
 clone() {

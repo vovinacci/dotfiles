@@ -94,8 +94,10 @@
 [rerere]
 	enabled = true
 
+# Push over ssh, fetch over https: public repos fetch anonymously, and lazy.nvim's
+# parallel fetches stay clear of GitHub's per-connection ssh session limit.
 [url "git@github.com:"]
-	insteadOf = "https://github.com/"
+	pushInsteadOf = "https://github.com/"
 
 [include]
 	path = "~/.config/git/user"
