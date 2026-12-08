@@ -312,7 +312,10 @@ for h in $(yq -r '.hosts | keys | .[]' "$src/home/.chezmoidata/hosts.yaml") unli
   [[ -e "$hh/.config/sway/config" ]] && have=true || have=false
   check "$h: sway config only with the sway role" test "$have" = "$want"
   want=$(H=$h yq -r '.hosts[strenv(H)].displayScale // {} | to_entries | map("output.\(.key).scale.\(.value)") | join(" ")' "$src/home/.chezmoidata/hosts.yaml")
-  have=$(chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" --override-data "$data" \
+  # A stub plasma-apply-colorscheme renders the script on a host without Plasma (CI).
+  mkdir -p "$tmp/stub-plasma" && printf '#!/bin/sh\n' >"$tmp/stub-plasma/plasma-apply-colorscheme"
+  chmod +x "$tmp/stub-plasma/plasma-apply-colorscheme"
+  have=$(PATH="$tmp/stub-plasma:$PATH" chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" --override-data "$data" \
     <"$src/home/.chezmoiscripts/run_onchange_after_52-plasma-look.sh.tmpl" | grep -o 'output\.[^ ]*\.scale\.[0-9.]*' | paste -sd' ' || true)
   check "$h: display scale from hosts.yaml" test "$have" = "$want"
   : >"$tmp/sc-fail"
