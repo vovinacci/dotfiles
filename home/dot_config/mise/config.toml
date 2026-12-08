@@ -1,4 +1,8 @@
 [settings]
+# The resolved versions are locked in the dotfiles repository
+# (locks/mise-global.lock, linked as ~/.config/mise/mise.lock), so every host
+# installs the same ones. `mise upgrade` moves them; commit the lock.
+lockfile = true
 all_compile = false
 # Precompiled ruby (jdx/ruby) runs on NixOS; ruby-build from source fails here.
 ruby.compile = false

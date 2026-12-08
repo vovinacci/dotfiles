@@ -41,6 +41,11 @@ chezmoi update        # pull, then apply
 chezmoi cd            # a shell in the source
 ```
 
+Tool versions: `mise upgrade` updates the everyday tools and writes the lock
+through `~/.config/mise/mise.lock` into `locks/mise-global.lock`; commit it so
+the other host installs the same versions. Renovate keeps the check tools in
+`mise.toml` and the CI Actions current with one PR a month.
+
 ## Hosts
 
 `home/.chezmoidata/hosts.yaml` says what each host is. Templates ask for a

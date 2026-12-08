@@ -41,6 +41,11 @@ check against the live home.
   stamp.
 - A file that a program rewrites itself (GTK settings, docker config) is a
   `create_` seed.
+- Tool versions: Renovate (`renovate.json`) bumps the check tools in
+  `mise.toml` and the Actions in one monthly PR; chezmoi stays at the nixpkgs
+  version. The everyday tools in `home/dot_config/mise/config.toml` are locked
+  in `locks/mise-global.lock` (`~/.config/mise/mise.lock` links to it):
+  `mise upgrade` moves them, then commit the lock.
 - Plasma global shortcuts live in `home/.chezmoidata/plasma-shortcuts.yaml`
   and nowhere else; `plasma-shortcuts apply` sets them (file and running
   kglobalaccel), `plasma-shortcuts check` reports drift and clashes. Never

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "The check tools in mise.toml and the GitHub Actions, once a month in one PR. The everyday tools (home/dot_config/mise) are locked in locks/mise-global.lock and move with `mise upgrade`, not here.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "enabledManagers": ["mise", "github-actions"],
+  "ignorePaths": ["home/**", "tests/**"],
+  "schedule": ["* 0-5 1 * *"],
+  "dependencyDashboard": false,
+  "packageRules": [
+    {
+      "matchManagers": ["mise", "github-actions"],
+      "groupName": "tools"
+    },
+    {
+      "description": "chezmoi stays at the version nixpkgs ships to the hosts.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["chezmoi"],
+      "enabled": false
+    }
+  ]
+}

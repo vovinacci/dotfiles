@@ -311,6 +311,8 @@ for h in $(yq -r '.hosts | keys | .[]' "$src/home/.chezmoidata/hosts.yaml") unli
   want=$(H=$h yq -r '(.hosts[strenv(H)].roles // []) | contains(["sway"])' "$src/home/.chezmoidata/hosts.yaml")
   [[ -e "$hh/.config/sway/config" ]] && have=true || have=false
   check "$h: sway config only with the sway role" test "$have" = "$want"
+  check "$h: mise lock links to the repository's lock" \
+    test "$(readlink "$hh/.config/mise/mise.lock")" = "$src/locks/mise-global.lock"
   want=$(H=$h yq -r '.hosts[strenv(H)].displayScale // {} | to_entries | map("output.\(.key).scale.\(.value)") | join(" ")' "$src/home/.chezmoidata/hosts.yaml")
   # A stub plasma-apply-colorscheme renders the script on a host without Plasma (CI).
   mkdir -p "$tmp/stub-plasma" && printf '#!/bin/sh\n' >"$tmp/stub-plasma/plasma-apply-colorscheme"
