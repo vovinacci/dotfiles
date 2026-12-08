@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Plasma global shortcuts from .chezmoidata/plasma-shortcuts.yaml.
+#   apply  write kglobalshortcutsrc and, in a running session, set the keys
+#          in kglobalaccel too: it keeps them in memory and saves that over
+#          the file, so a file write alone is lost until the next login
+#   check  compare the running session with the table; exit 1 on drift
+set -euo pipefail
+
+# Qt key code of one combination, e.g. Meta+Alt+Left.
+keyint() {
+  local code=0 part
+  local IFS=+
+  for part in $1; do
+    case $part in
+    Shift) ((code |= 0x02000000)) ;;
+    Ctrl) ((code |= 0x04000000)) ;;
+    Alt) ((code |= 0x08000000)) ;;
+    Meta) ((code |= 0x10000000)) ;;
+    Backspace) ((code |= 0x01000003)) ;;
+    Return) ((code |= 0x01000004)) ;;
+    Left) ((code |= 0x01000012)) ;;
+    Up) ((code |= 0x01000013)) ;;
+    Right) ((code |= 0x01000014)) ;;
+    Down) ((code |= 0x01000015)) ;;
+    PgUp) ((code |= 0x01000016)) ;;
+    F[1-9]) ((code |= 0x01000030 + ${part#F} - 1)) ;;
+    ?) printf -v part '%d' "'${part^^}" && ((code |= part)) ;;
+    *) echo "keyint: unknown key $part" >&2 && return 1 ;;
+    esac
+  done
+  echo "$code"
+}
+
+kga() {
+  busctl --user --json=short call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel "$@"
+}
+
+# The table: run "$1" once per entry with component, action, keys, default
+# keys and description; key lists are tab-separated, or none.
+table() {
+{{- range .plasmaShortcuts }}
+  "$1" {{ .component | squote }} {{ .action | squote }} \
+    $'{{ if .keys }}{{ join "\\t" .keys }}{{ else }}none{{ end }}' \
+    $'{{ if .default }}{{ join "\\t" .default }}{{ else }}none{{ end }}' {{ .description | squote }}
+{{- end }}
+}
+
+codes() { # tab-separated key list -> Qt codes, one per line
+  local -a keys=()
+  local IFS=$'\t' key
+  [[ $1 == none ]] || read -ra keys <<<"$1"
+  for key in "${keys[@]}"; do
+    keyint "$key"
+  done
+}
+
+write() {
+  kwriteconfig6 --file kglobalshortcutsrc --group "$1" --key "$2" "$3,$4,$5"
+}
+
+set_live() {
+  local -a args=()
+  local code
+  while read -r code; do
+    args+=(1 "$code")
+  done < <(codes "$3")
+  kga setForeignShortcutKeys 'asa(ai)' 4 "$1" "$2" "" "" "$((${#args[@]} / 2))" "${args[@]}" >/dev/null ||
+    echo "plasma-shortcuts: $1/$2 not set live; it applies at the next login" >&2
+}
+
+drift=0
+verify() {
+  local want have code holder
+  want=$(codes "$3" | sort -n | paste -sd' ')
+  have=$(kga shortcutKeys as 4 "$1" "$2" "" "" | jq -r '.data[0][] | .[0][0]' | sort -n | paste -sd' ')
+  if [[ $want != "$have" ]]; then
+    echo "drift: $1/$2 has [$have], table wants [$want] ($3)"
+    drift=1
+  fi
+  while read -r code; do
+    while read -r holder; do
+      [[ $holder == "$1/$2" ]] && continue
+      echo "clash: $holder also holds a key of $1/$2 ($3)"
+      drift=1
+    done < <(kga globalShortcutsByKey '(ai)(i)' 1 "$code" 0 | jq -r '.data[0][] | "\(.[2])/\(.[0])"')
+  done < <(codes "$3")
+}
+
+running() { busctl --user status org.kde.kglobalaccel >/dev/null 2>&1; }
+
+case ${1:-} in
+apply)
+  table write
+  if running; then
+    # Twice: a key is refused while another action holds it, and the first
+    # pass frees the keys that later entries take.
+    table set_live
+    table set_live
+  fi
+  ;;
+check)
+  running || {
+    echo "plasma-shortcuts: no Plasma session (kglobalaccel not on D-Bus)" >&2
+    exit 2
+  }
+  table verify
+  ((drift == 0)) && echo "plasma-shortcuts: all keys match the table"
+  exit "$drift"
+  ;;
+*)
+  echo "usage: plasma-shortcuts apply|check" >&2
+  exit 2
+  ;;
+esac

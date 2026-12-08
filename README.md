@@ -52,7 +52,10 @@ role, never for a hostname:
 | `desk-monitor` | `monitor-input` switches the shared Dell G3223Q to the other such host |
 
 A host not listed gets no roles. Per-host settings (`trayHide`,
-`monitorInput`) sit next to the roles.
+`monitorInput`, `displayScale`) sit next to the roles.
+
+Plasma global shortcuts are one table, `home/.chezmoidata/plasma-shortcuts.yaml`.
+`plasma-shortcuts check` compares the running session with it.
 
 ## Secrets
 

@@ -1,93 +1,16 @@
 {{- if and (eq .chezmoi.os "linux") (lookPath "kwriteconfig6") -}}
 #!/usr/bin/env bash
-# Plasma global shortcuts: the commands in ~/.local/share/applications, the
-# clipboard history and the virtual desktops.
-# Plasma owns kglobalshortcutsrc, so only these keys are written. In a running
-# session kglobalaccel keeps the shortcuts in memory and saves them over the
-# file, so the kwin keys go to it over D-Bus as well and work at once.
+# Plasma global shortcuts: the table in .chezmoidata/plasma-shortcuts.yaml via
+# plasma-shortcuts, the monitor-input launcher, and the magnet-thirds KWin
+# script. Re-run when the tool, as rendered from the table, changes:
+# {{ includeTemplate "dot_local/bin/executable_plasma-shortcuts.tmpl" . | sha256sum }}
 # {{ include "dot_local/share/applications/net.local.monitor-input.desktop.tmpl" | sha256sum }}
 # {{ include "dot_local/share/kwin/scripts/magnet-thirds/contents/code/main.js" | sha256sum }}
 set -euo pipefail
-# Qt key code of one combination, e.g. Meta+Alt+Left.
-keyint() {
-  local code=0 part
-  local IFS=+
-  for part in $1; do
-    case $part in
-    Shift) ((code |= 0x02000000)) ;;
-    Ctrl) ((code |= 0x04000000)) ;;
-    Alt) ((code |= 0x08000000)) ;;
-    Meta) ((code |= 0x10000000)) ;;
-    Backspace) ((code |= 0x01000003)) ;;
-    Return) ((code |= 0x01000004)) ;;
-    Left) ((code |= 0x01000012)) ;;
-    Up) ((code |= 0x01000013)) ;;
-    Right) ((code |= 0x01000014)) ;;
-    Down) ((code |= 0x01000015)) ;;
-    PgUp) ((code |= 0x01000016)) ;;
-    F[1-9]) ((code |= 0x01000030 + ${part#F} - 1)) ;;
-    ?) printf -v part '%d' "'${part^^}" && ((code |= part)) ;;
-    *) echo "keyint: unknown key $part" >&2 && return 1 ;;
-    esac
-  done
-  echo "$code"
-}
-live=false
-busctl --user status org.kde.kglobalaccel >/dev/null 2>&1 && live=true
-# bind component action keys default description; keys and default are
-# tab-separated lists, or none.
-bind() {
-  kwriteconfig6 --file kglobalshortcutsrc --group "$1" --key "$2" "$3,$4,$5"
-  "$live" || return 0
-  local -a seqs=() args=()
-  local IFS=$'\t' key
-  [[ $3 == none ]] || read -ra seqs <<<"$3"
-  for key in "${seqs[@]}"; do
-    args+=(1 "$(keyint "$key")")
-  done
-  busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel \
-    setForeignShortcutKeys 'asa(ai)' 4 "$1" "$2" "" "" "${#seqs[@]}" "${args[@]}" ||
-    echo "bind: $1/$2 not set live; it applies at the next login" >&2
-}
+# Launcher keys are registered from the file at login.
 kwriteconfig6 --file kglobalshortcutsrc --group services --group net.local.monitor-input.desktop \
   --key _launch "Meta+Shift+M"
-# Clipboard history at the mouse pointer: Shift+Alt+V (next to Alt+C/V, the
-# macOS-style copy and paste xremap provides) and the default Meta+V.
-kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key show-on-mouse-pos \
-  $'Alt+Shift+V\tMeta+V,Meta+V,Show Clipboard Items at Mouse Position'
-# Virtual desktops 1-9: Alt+N switches, Ctrl+Alt+N moves the active window
-# there. Desktops 1-4 keep Plasma's defaults (Ctrl+F1-F4, Meta+F1-F4) too.
-for n in 1 2 3 4 5 6 7 8 9; do
-  switch="Alt+$n" default=none
-  if ((n <= 4)); then
-    switch="Ctrl+F$n"$'\t'"Alt+$n"$'\t'"Meta+F$n" default="Ctrl+F$n"$'\t'"Meta+F$n"
-  fi
-  bind kwin "Switch to Desktop $n" "$switch" "$default" "Switch to Desktop $n"
-  bind kwin "Window to Desktop $n" "Ctrl+Alt+$n" none "Window to Desktop $n"
-done
-# Magnet-style window keys on Meta+Alt. KWin's Quick Tile: arrows = halves
-# (Meta+arrows stay too), U/I/J/K = quarters, Enter = maximize, C = centre.
-# Thirds, two-thirds and restore come from the magnet-thirds KWin script.
-# Focus moving between windows leaves Meta+Alt+arrows for Meta+Alt+Shift+arrows.
-tile() { bind kwin "$@"; }
-# Free the Meta+Alt keys first: kglobalaccel ignores a key another action holds.
-tile "Switch Window Left" "Meta+Alt+Shift+Left" "Meta+Alt+Left" "Switch to Window to the Left"
-tile "Switch Window Right" "Meta+Alt+Shift+Right" "Meta+Alt+Right" "Switch to Window to the Right"
-tile "Switch Window Up" "Meta+Alt+Shift+Up" "Meta+Alt+Up" "Switch to Window Above"
-tile "Switch Window Down" "Meta+Alt+Shift+Down" "Meta+Alt+Down" "Switch to Window Below"
-# Meta+Alt+K goes to the bottom-right quarter; Ctrl+Space (xkb) switches layouts.
-bind "KDE Keyboard Layout Switcher" "Switch to Next Keyboard Layout" none \
-  "Meta+Alt+K" "Switch to Next Keyboard Layout"
-tile "Window Quick Tile Left" $'Meta+Left\tMeta+Alt+Left' "Meta+Left" "Quick Tile Window to the Left"
-tile "Window Quick Tile Right" $'Meta+Right\tMeta+Alt+Right' "Meta+Right" "Quick Tile Window to the Right"
-tile "Window Quick Tile Top" $'Meta+Up\tMeta+Alt+Up' "Meta+Up" "Quick Tile Window to the Top"
-tile "Window Quick Tile Bottom" $'Meta+Down\tMeta+Alt+Down' "Meta+Down" "Quick Tile Window to the Bottom"
-tile "Window Quick Tile Top Left" "Meta+Alt+U" none "Quick Tile Window to the Top Left"
-tile "Window Quick Tile Top Right" "Meta+Alt+I" none "Quick Tile Window to the Top Right"
-tile "Window Quick Tile Bottom Left" "Meta+Alt+J" none "Quick Tile Window to the Bottom Left"
-tile "Window Quick Tile Bottom Right" "Meta+Alt+K" none "Quick Tile Window to the Bottom Right"
-tile "Window Maximize" $'Meta+PgUp\tMeta+Alt+Return' "Meta+PgUp" "Maximize Window"
-tile "Window Move Center" "Meta+Alt+C" none "Move Window to the Center"
+"{{ .chezmoi.homeDir }}/.local/bin/plasma-shortcuts" apply
 kwriteconfig6 --file kwinrc --group Plugins --key magnet-thirdsEnabled true
 # Running session: load the thirds script now.
 qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true

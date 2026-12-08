@@ -1,0 +1,176 @@
+# Plasma global shortcuts set by plasma-shortcuts (apply, check). Each entry:
+# the kglobalaccel component and action, our keys, Plasma's default keys and
+# the action's description. An empty keys list clears the action.
+# Thirds, two-thirds and restore are registered by the magnet-thirds KWin
+# script, and the monitor-input launcher key by script 51.
+plasmaShortcuts:
+  - component: kwin
+    action: Switch Window Left
+    keys: [Meta+Alt+Shift+Left]
+    default: [Meta+Alt+Left]
+    description: Switch to Window to the Left
+  - component: kwin
+    action: Switch Window Right
+    keys: [Meta+Alt+Shift+Right]
+    default: [Meta+Alt+Right]
+    description: Switch to Window to the Right
+  - component: kwin
+    action: Switch Window Up
+    keys: [Meta+Alt+Shift+Up]
+    default: [Meta+Alt+Up]
+    description: Switch to Window Above
+  - component: kwin
+    action: Switch Window Down
+    keys: [Meta+Alt+Shift+Down]
+    default: [Meta+Alt+Down]
+    description: Switch to Window Below
+  - component: KDE Keyboard Layout Switcher
+    action: Switch to Next Keyboard Layout
+    keys: []
+    default: [Meta+Alt+K]
+    description: Switch to Next Keyboard Layout
+  - component: kwin
+    action: Window Quick Tile Left
+    keys: [Meta+Left, Meta+Alt+Left]
+    default: [Meta+Left]
+    description: Quick Tile Window to the Left
+  - component: kwin
+    action: Window Quick Tile Right
+    keys: [Meta+Right, Meta+Alt+Right]
+    default: [Meta+Right]
+    description: Quick Tile Window to the Right
+  - component: kwin
+    action: Window Quick Tile Top
+    keys: [Meta+Up, Meta+Alt+Up]
+    default: [Meta+Up]
+    description: Quick Tile Window to the Top
+  - component: kwin
+    action: Window Quick Tile Bottom
+    keys: [Meta+Down, Meta+Alt+Down]
+    default: [Meta+Down]
+    description: Quick Tile Window to the Bottom
+  - component: kwin
+    action: Window Quick Tile Top Left
+    keys: [Meta+Alt+U]
+    default: []
+    description: Quick Tile Window to the Top Left
+  - component: kwin
+    action: Window Quick Tile Top Right
+    keys: [Meta+Alt+I]
+    default: []
+    description: Quick Tile Window to the Top Right
+  - component: kwin
+    action: Window Quick Tile Bottom Left
+    keys: [Meta+Alt+J]
+    default: []
+    description: Quick Tile Window to the Bottom Left
+  - component: kwin
+    action: Window Quick Tile Bottom Right
+    keys: [Meta+Alt+K]
+    default: []
+    description: Quick Tile Window to the Bottom Right
+  - component: kwin
+    action: Window Maximize
+    keys: [Meta+PgUp, Meta+Alt+Return]
+    default: [Meta+PgUp]
+    description: Maximize Window
+  - component: kwin
+    action: Window Move Center
+    keys: [Meta+Alt+C]
+    default: []
+    description: Move Window to the Center
+  - component: kwin
+    action: Switch to Desktop 1
+    keys: [Ctrl+F1, Alt+1, Meta+F1]
+    default: [Ctrl+F1, Meta+F1]
+    description: Switch to Desktop 1
+  - component: kwin
+    action: Switch to Desktop 2
+    keys: [Ctrl+F2, Alt+2, Meta+F2]
+    default: [Ctrl+F2, Meta+F2]
+    description: Switch to Desktop 2
+  - component: kwin
+    action: Switch to Desktop 3
+    keys: [Ctrl+F3, Alt+3, Meta+F3]
+    default: [Ctrl+F3, Meta+F3]
+    description: Switch to Desktop 3
+  - component: kwin
+    action: Switch to Desktop 4
+    keys: [Ctrl+F4, Alt+4, Meta+F4]
+    default: [Ctrl+F4, Meta+F4]
+    description: Switch to Desktop 4
+  - component: kwin
+    action: Switch to Desktop 5
+    keys: [Alt+5]
+    default: []
+    description: Switch to Desktop 5
+  - component: kwin
+    action: Switch to Desktop 6
+    keys: [Alt+6]
+    default: []
+    description: Switch to Desktop 6
+  - component: kwin
+    action: Switch to Desktop 7
+    keys: [Alt+7]
+    default: []
+    description: Switch to Desktop 7
+  - component: kwin
+    action: Switch to Desktop 8
+    keys: [Alt+8]
+    default: []
+    description: Switch to Desktop 8
+  - component: kwin
+    action: Switch to Desktop 9
+    keys: [Alt+9]
+    default: []
+    description: Switch to Desktop 9
+  - component: kwin
+    action: Window to Desktop 1
+    keys: [Ctrl+Alt+1]
+    default: []
+    description: Window to Desktop 1
+  - component: kwin
+    action: Window to Desktop 2
+    keys: [Ctrl+Alt+2]
+    default: []
+    description: Window to Desktop 2
+  - component: kwin
+    action: Window to Desktop 3
+    keys: [Ctrl+Alt+3]
+    default: []
+    description: Window to Desktop 3
+  - component: kwin
+    action: Window to Desktop 4
+    keys: [Ctrl+Alt+4]
+    default: []
+    description: Window to Desktop 4
+  - component: kwin
+    action: Window to Desktop 5
+    keys: [Ctrl+Alt+5]
+    default: []
+    description: Window to Desktop 5
+  - component: kwin
+    action: Window to Desktop 6
+    keys: [Ctrl+Alt+6]
+    default: []
+    description: Window to Desktop 6
+  - component: kwin
+    action: Window to Desktop 7
+    keys: [Ctrl+Alt+7]
+    default: []
+    description: Window to Desktop 7
+  - component: kwin
+    action: Window to Desktop 8
+    keys: [Ctrl+Alt+8]
+    default: []
+    description: Window to Desktop 8
+  - component: kwin
+    action: Window to Desktop 9
+    keys: [Ctrl+Alt+9]
+    default: []
+    description: Window to Desktop 9
+  - component: plasmashell
+    action: show-on-mouse-pos
+    keys: [Alt+Shift+V, Meta+V]
+    default: [Meta+V]
+    description: Show Clipboard Items at Mouse Position

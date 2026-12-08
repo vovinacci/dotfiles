@@ -41,6 +41,10 @@ check against the live home.
   stamp.
 - A file that a program rewrites itself (GTK settings, docker config) is a
   `create_` seed.
+- Plasma global shortcuts live in `home/.chezmoidata/plasma-shortcuts.yaml`
+  and nowhere else; `plasma-shortcuts apply` sets them (file and running
+  kglobalaccel), `plasma-shortcuts check` reports drift and clashes. Never
+  write `kglobalshortcutsrc` directly: a running session saves over it.
 - No hardcoded paths: `.chezmoi.homeDir`, `.chezmoi.workingTree`, XDG
   variables.
 - Linux only; macOS was dropped.

@@ -275,13 +275,20 @@ check "dotsecrets: non-UTF-8 files are refused" \
   bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en
 
 # Plasma shortcuts: key names become the Qt codes kglobalaccel holds (read
-# from a live session). Read from the template: it renders empty without Plasma.
-eval "$(sed -n '/^keyint() {/,/^}/p' "$src/home/.chezmoiscripts/run_onchange_after_51-plasma-shortcuts.sh.tmpl")"
+# from a live session); every key in the table parses and none appears twice.
+chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \
+  <"$src/home/dot_local/bin/executable_plasma-shortcuts.tmpl" >"$tmp/plasma-shortcuts"
+eval "$(sed -n '/^keyint() {/,/^}/p' "$tmp/plasma-shortcuts")"
 check "plasma keyint: Meta+Left" test "$(keyint Meta+Left)" = 285212690
 check "plasma keyint: Ctrl+Alt+1" test "$(keyint Ctrl+Alt+1)" = 201326641
 check "plasma keyint: Meta+PgUp" test "$(keyint Meta+PgUp)" = 285212694
 check "plasma keyint: Meta+Alt+K" test "$(keyint Meta+Alt+K)" = 402653259
 check "plasma keyint: Meta+F1" test "$(keyint Meta+F1)" = 285212720
+yq -r '.plasmaShortcuts[].keys[]' "$src/home/.chezmoidata/plasma-shortcuts.yaml" >"$tmp/plasma-keys"
+check "plasma table: every key parses" bash -c \
+  'eval "$(sed -n "/^keyint() {/,/^}/p" "$1")"; while read -r k; do keyint "$k" >/dev/null || exit 1; done <"$2"' \
+  _ "$tmp/plasma-shortcuts" "$tmp/plasma-keys"
+check "plasma table: no key twice" test -z "$(sort "$tmp/plasma-keys" | uniq -d)"
 
 # Hosts: every host in .chezmoidata/hosts.yaml, and one not listed, renders
 # cleanly; the sway files follow the sway role; and every shell script, as
