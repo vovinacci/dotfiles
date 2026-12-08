@@ -295,6 +295,10 @@ for h in $(yq -r '.hosts | keys | .[]' "$src/home/.chezmoidata/hosts.yaml") unli
   want=$(H=$h yq -r '(.hosts[strenv(H)].roles // []) | contains(["sway"])' "$src/home/.chezmoidata/hosts.yaml")
   [[ -e "$hh/.config/sway/config" ]] && have=true || have=false
   check "$h: sway config only with the sway role" test "$have" = "$want"
+  want=$(H=$h yq -r '.hosts[strenv(H)].displayScale // {} | to_entries | map("output.\(.key).scale.\(.value)") | join(" ")' "$src/home/.chezmoidata/hosts.yaml")
+  have=$(chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" --override-data "$data" \
+    <"$src/home/.chezmoiscripts/run_onchange_after_52-plasma-look.sh.tmpl" | grep -o 'output\.[^ ]*\.scale\.[0-9.]*' | paste -sd' ' || true)
+  check "$h: display scale from hosts.yaml" test "$have" = "$want"
   : >"$tmp/sc-fail"
   for f in "$src"/home/.chezmoiscripts/*.sh.tmpl; do
     chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \

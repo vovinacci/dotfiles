@@ -7,6 +7,8 @@
 # trayHide:       Plasma system tray widgets to hide (plasma-tray-apply)
 # monitorInput:   the monitor's VCP 0x60 input this host is on
 #                 (0x0f DisplayPort-1, 0x11 HDMI-1, 0x12 HDMI-2)
+# displayScale:   Plasma output name to scale factor, applied with kscreen-doctor;
+#                 only fixed outputs (a monitor behind a dock may change its name)
 hosts:
   darkhero:
     roles: [sway, desk-monitor]
@@ -16,3 +18,5 @@ hosts:
     roles: [desk-monitor]
     trayHide: [org.kde.plasma.manage-inputmethod, org.kde.plasma.keyboardindicator]
     monitorInput: "0x11" # USB4 dock HDMI 2.1; 0x12 if the cable goes into HDMI-2
+    displayScale:
+      eDP-1: 1.2 # built-in 1920x1200 panel

@@ -1,9 +1,10 @@
 {{- if and (eq .chezmoi.os "linux") (lookPath "plasma-apply-colorscheme") -}}
+{{- $host := get .hosts .chezmoi.hostname | default dict -}}
 #!/usr/bin/env bash
 # Plasma look shared with sway: the Catppuccin Mocha Blue scheme with sway's
 # deeper background (#1a1a2e), and the same colour as a plain wallpaper
 # instead of a picture, on the desktop and the lock screen; the UI font size;
-# no hot corners. Needs a running Plasma session; skipped otherwise.
+# no hot corners; the display scale from hosts.yaml. Needs a running Plasma session; skipped otherwise.
 # {{ include "dot_local/share/color-schemes/CatppuccinMochaBlueDeep.colors" | sha256sum }}
 set -euo pipefail
 if ! qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
@@ -39,4 +40,13 @@ for effect in overview windowview; do
   kwriteconfig6 --file kwinrc --group "Effect-$effect" --key BorderActivateAll 9
 done
 qdbus org.kde.KWin /KWin reconfigure
+{{- with get $host "displayScale" }}
+# Display scale per output; an output not connected now is skipped.
+outputs=$(kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | awk '/^Output:/ {print $3}')
+{{- range $output, $scale := . }}
+if grep -qx '{{ $output }}' <<<"$outputs"; then
+  kscreen-doctor output.{{ $output }}.scale.{{ $scale }}
+fi
+{{- end }}
+{{- end }}
 {{- end }}
