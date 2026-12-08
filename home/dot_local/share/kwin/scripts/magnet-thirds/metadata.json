@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Description": "Magnet-style thirds, two-thirds and restore on Meta+Alt",
+        "EnabledByDefault": false,
+        "Id": "magnet-thirds",
+        "License": "MIT",
+        "Name": "Magnet thirds"
+    },
+    "X-Plasma-API": "javascript"
+}

@@ -5,6 +5,7 @@
 # Plasma owns kglobalshortcutsrc, so only these keys are written; they take
 # effect at the next Plasma login.
 # {{ include "dot_local/share/applications/net.local.monitor-input.desktop.tmpl" | sha256sum }}
+# {{ include "dot_local/share/kwin/scripts/magnet-thirds/contents/code/main.js" | sha256sum }}
 set -euo pipefail
 kwriteconfig6 --file kglobalshortcutsrc --group services --group net.local.monitor-input.desktop \
   --key _launch "Meta+Shift+M"
@@ -24,4 +25,28 @@ for n in 1 2 3 4 5 6 7 8 9; do
   kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Window to Desktop $n" \
     "Ctrl+Alt+$n,none,Window to Desktop $n"
 done
+# Magnet-style window keys on Meta+Alt. KWin's Quick Tile: arrows = halves
+# (Meta+arrows stay too), U/I/J/K = quarters, Enter = maximize, C = centre.
+# Thirds, two-thirds and restore come from the magnet-thirds KWin script.
+# Focus moving between windows leaves Meta+Alt+arrows for Meta+Alt+Shift+arrows.
+tile() { # action, keys, default, description
+  kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "$1" "$2,$3,$4"
+}
+tile "Window Quick Tile Left" $'Meta+Left\tMeta+Alt+Left' "Meta+Left" "Quick Tile Window to the Left"
+tile "Window Quick Tile Right" $'Meta+Right\tMeta+Alt+Right' "Meta+Right" "Quick Tile Window to the Right"
+tile "Window Quick Tile Top" $'Meta+Up\tMeta+Alt+Up' "Meta+Up" "Quick Tile Window to the Top"
+tile "Window Quick Tile Bottom" $'Meta+Down\tMeta+Alt+Down' "Meta+Down" "Quick Tile Window to the Bottom"
+tile "Window Quick Tile Top Left" "Meta+Alt+U" none "Quick Tile Window to the Top Left"
+tile "Window Quick Tile Top Right" "Meta+Alt+I" none "Quick Tile Window to the Top Right"
+tile "Window Quick Tile Bottom Left" "Meta+Alt+J" none "Quick Tile Window to the Bottom Left"
+tile "Window Quick Tile Bottom Right" "Meta+Alt+K" none "Quick Tile Window to the Bottom Right"
+tile "Window Maximize" $'Meta+PgUp\tMeta+Alt+Return' "Meta+PgUp" "Maximize Window"
+tile "Window Move Center" "Meta+Alt+C" none "Move Window to the Center"
+tile "Switch Window Left" "Meta+Alt+Shift+Left" "Meta+Alt+Left" "Switch to Window to the Left"
+tile "Switch Window Right" "Meta+Alt+Shift+Right" "Meta+Alt+Right" "Switch to Window to the Right"
+tile "Switch Window Up" "Meta+Alt+Shift+Up" "Meta+Alt+Up" "Switch to Window Above"
+tile "Switch Window Down" "Meta+Alt+Shift+Down" "Meta+Alt+Down" "Switch to Window Below"
+kwriteconfig6 --file kwinrc --group Plugins --key magnet-thirdsEnabled true
+# Running session: load the script now; the keys above still need a re-login.
+qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 {{- end }}
