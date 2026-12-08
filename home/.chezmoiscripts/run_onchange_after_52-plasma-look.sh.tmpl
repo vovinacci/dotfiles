@@ -21,15 +21,15 @@ qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.color
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.color \
   --group General --key Color "#1a1a2e"
-# UI font: Noto Sans 11 pt (Plasma 6.8 renders 10 pt smaller than before).
+# UI font: Noto Sans 10 pt; the display scale sets its size (120% on padawan).
 # --notify lets kded's GTK sync carry the size to GTK apps and xsettingsd.
-font='Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
+font='Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
 for key in font menuFont toolBarFont; do
   kwriteconfig6 --notify --file kdeglobals --group General --key "$key" "$font"
 done
 kwriteconfig6 --notify --file kdeglobals --group WM --key activeFont "$font"
 kwriteconfig6 --notify --file kdeglobals --group General --key smallestReadableFont \
-  'Noto Sans,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
+  'Noto Sans,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
 # No hot corners: no screen edge or corner triggers anything (9 = none).
 for edge in Top TopRight Right BottomRight Bottom BottomLeft Left TopLeft; do
   kwriteconfig6 --file kwinrc --group ElectricBorders --key "$edge" None
