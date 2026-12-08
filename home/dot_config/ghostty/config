@@ -14,6 +14,7 @@ window-padding-x = 12
 window-padding-y = 12
 # macOS-style tab and split keys (Cmd on a Mac is Alt here). xremap leaves
 # these alone; zsh never sees them.
+keybind = alt+t=new_tab
 keybind = alt+shift+bracket_left=previous_tab
 keybind = alt+shift+bracket_right=next_tab
 keybind = alt+bracket_left=goto_split:previous
