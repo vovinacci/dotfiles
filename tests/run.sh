@@ -274,6 +274,15 @@ printf '\xff\xfe' >"$seed/.config/tok/en"
 check "dotsecrets: non-UTF-8 files are refused" \
   bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en
 
+# Plasma shortcuts: key names become the Qt codes kglobalaccel holds (read
+# from a live session). Read from the template: it renders empty without Plasma.
+eval "$(sed -n '/^keyint() {/,/^}/p' "$src/home/.chezmoiscripts/run_onchange_after_51-plasma-shortcuts.sh.tmpl")"
+check "plasma keyint: Meta+Left" test "$(keyint Meta+Left)" = 285212690
+check "plasma keyint: Ctrl+Alt+1" test "$(keyint Ctrl+Alt+1)" = 201326641
+check "plasma keyint: Meta+PgUp" test "$(keyint Meta+PgUp)" = 285212694
+check "plasma keyint: Meta+Alt+K" test "$(keyint Meta+Alt+K)" = 402653259
+check "plasma keyint: Meta+F1" test "$(keyint Meta+F1)" = 285212720
+
 # Hosts: every host in .chezmoidata/hosts.yaml, and one not listed, renders
 # cleanly; the sway files follow the sway role; and every shell script, as
 # rendered for that host, passes shellcheck.
