@@ -14,6 +14,9 @@ bitwardenFiles:
   .aws/credentials.d/20-contabo: personal
   .config/restic/repository: personal
   .config/restic/password: personal
+  .local/share/keys/pe/rbo.dat: personal
+  .local/share/keys/pe/DigSig/m68k/Key-6.dat: personal
+  .local/share/keys/pe/DigSig/vovin/Key-6.pfx: personal
 
 # GPG secret keys: label -> account. Each is an item named gpg/<label> in the
 # account's folder "dotfiles", holding the fingerprint in a field and the

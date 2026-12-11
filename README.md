@@ -91,6 +91,13 @@ with `ssh-keygen -y`. While a file cannot be reached (no `bw`, logged out,
 locked with no terminal, not pushed yet) chezmoi skips it and leaves it as it
 is.
 
+A binary file (not UTF-8, or with NUL bytes) is stored as the item's
+attachment `content` with its sha256 in a field (Bitwarden Premium);
+`dotsecrets cat` checks the hash before printing. The signature keys under
+`~/.local/share/keys/` are such files. To replace one, overwrite it on disk
+and run `dotsecrets push <path>` (or `push --from <new file> <path>` and then
+`chezmoi apply`); `push --force` re-uploads even an unchanged one.
+
 A path `<file>.d/<piece>` is one piece of `<file>`, rendered on its own and
 joined in name order into `<file>`: `~/.aws/credentials` holds profiles from
 several accounts that way. It has no `[default]` profile; `awsp <profile>`

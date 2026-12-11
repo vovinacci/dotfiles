@@ -71,6 +71,16 @@ for p in $(yq -r '.bitwardenFiles | keys | .[] | select(test("^\\.ssh/keys/"))' 
   ssh-keygen -q -t ed25519 -N '' -C fixture@example.invalid -f "$seed/$p"
   ds "$seed" push "$p" >/dev/null
 done
+# Binary files (signature keys): random bytes with NULs, larger than a note.
+for p in $(yq -r '.bitwardenFiles | keys | .[] | select(test("^\\.local/share/keys/"))' "$src/home/.chezmoidata/bitwarden.yaml"); do
+  mkdir -p "$(dirname "$seed/$p")"
+  {
+    head -c 9000 /dev/urandom
+    printf '\0\0end'
+  } >"$seed/$p"
+  ds "$seed" push "$p" >/dev/null
+done
+bin=.local/share/keys/pe/DigSig/vovin/Key-6.pfx
 
 : >"$tmp/chezmoi.toml"
 # A host not in .chezmoidata/hosts.yaml, so the result does not depend on the
@@ -114,6 +124,15 @@ check "restic repository and password rendered from Bitwarden" \
   <(cat "$seed/.config/restic/repository" "$seed/.config/restic/password")
 check "restic files are 600 in a 700 dir" \
   test "$(mode "$home/.config/restic/password")$(mode "$home/.config/restic")" = 600700
+check "binary file rendered byte for byte from its attachment" cmp -s "$home/$bin" "$seed/$bin"
+check "binary file is 600 in 700 dirs" \
+  test "$(mode "$home/$bin")$(mode "$home/.local/share/keys")" = 600700
+# shellcheck disable=SC2016 # jq program
+check "binary item: note marker and sha256 field, no content in the notes" \
+  test "$(jq --arg n "$bin" --arg h "$(sha256sum <"$seed/$bin" | cut -d' ' -f1)" \
+    '.items[] | select(.name == $n) | (.notes | startswith("Binary file")) and
+     ([.fields[] | select(.name == "sha256")][0].value == $h) and (.attachments | length == 1)' \
+    "$FAKE_BW_DIR/personal.json")" = true
 nokey=$tmp/nokey
 cp -R "$src" "$nokey"
 cp "$src/secrets/ssh.sops.yaml" "$nokey/secrets/user.sops.yaml"
@@ -244,6 +263,20 @@ rm "$FAKE_BW_DIR/fixture-work.json.loggedout"
 
 # dotsecrets: two machines (seed, other) share the fake vault.
 st() { ds "$1" status | awk -v p="$2" '$3 == p {print $2}'; }
+check "dotsecrets: binary file in sync after push" test "$(st "$seed" "$bin")" = in-sync
+head -c 100 /dev/urandom >>"$seed/$bin"
+check "dotsecrets: binary local edit shows local-newer" test "$(st "$seed" "$bin")" = local-newer
+ds "$seed" push "$bin" >/dev/null
+# shellcheck disable=SC2016 # jq program
+check "dotsecrets: binary re-push keeps one attachment" \
+  test "$(jq --arg n "$bin" '.items[] | select(.name == $n) | .attachments | length' "$FAKE_BW_DIR/personal.json")" = 1
+check "dotsecrets: binary cat matches the pushed file" cmp -s <(ds "$seed" cat "$bin") "$seed/$bin"
+jq --arg n "$bin" '.items |= map(if .name == $n then .attachments[0].content = ("dGFtcGVyZWQ=") else . end)' \
+  "$FAKE_BW_DIR/personal.json" >"$tmp/tampered.json" && cp "$tmp/tampered.json" "$FAKE_BW_DIR/personal.json"
+check "dotsecrets: binary cat refuses an attachment that fails its sha256" \
+  bash -c '! "$@" >/dev/null 2>&1' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" cat "$bin"
+ds "$seed" push --force "$bin" >/dev/null
+check "dotsecrets: push --force repairs a damaged binary attachment" cmp -s <(ds "$seed" cat "$bin") "$seed/$bin"
 check "dotsecrets: in sync after push" test "$(st "$seed" .aws/credentials.d/10-work1)" = in-sync
 echo 'region = x' >>"$seed/.aws/credentials.d/10-work1"
 check "dotsecrets: local edit shows local-newer" test "$(st "$seed" .aws/credentials.d/10-work1)" = local-newer
@@ -313,11 +346,17 @@ check "gpg: a label not in the manifest is refused" \
 GNUPGHOME=$g1 gpgconf --kill gpg-agent 2>/dev/null || true
 GNUPGHOME=$g2 gpgconf --kill gpg-agent 2>/dev/null || true
 head -c 8000 /dev/zero | tr '\0' a >"$seed/.config/tok/en"
-check "dotsecrets: files over the note limit are refused" \
+check "dotsecrets: text files over the note limit are refused" \
   bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en
 printf '\xff\xfe' >"$seed/.config/tok/en"
-check "dotsecrets: non-UTF-8 files are refused" \
-  bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en
+ds "$seed" push --force .config/tok/en >/dev/null
+check "dotsecrets: a non-UTF-8 file goes into an attachment, byte for byte" \
+  cmp -s <(ds "$seed" cat .config/tok/en) "$seed/.config/tok/en"
+echo text-again >"$seed/.config/tok/en"
+ds "$seed" push --force .config/tok/en >/dev/null
+check "dotsecrets: text pushed over a binary item drops its attachment and hash" \
+  test "$(jq '.items[] | select(.name == ".config/tok/en") | (.notes == "text-again\n") and ((.attachments // []) | length == 0) and ([.fields // [] | .[] | select(.name == "sha256")] | length == 0)' \
+    "$FAKE_BW_DIR/personal.json")" = true
 
 # Plasma shortcuts: key names become the Qt codes kglobalaccel holds (read
 # from a live session); every key in the table parses and none appears twice.
