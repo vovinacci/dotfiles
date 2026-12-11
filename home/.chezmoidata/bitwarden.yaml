@@ -20,3 +20,7 @@ bitwardenFiles:
 gpgKeys:
   signing: personal
   sops-github: personal
+  work1: work1
+  # Cold copies of retired keys: kept, never imported in normal use.
+  legacy-1: personal
+  legacy-2: personal
