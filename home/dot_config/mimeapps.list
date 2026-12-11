@@ -4,6 +4,7 @@ x-scheme-handler/tonsite=org.telegram.desktop.desktop;
 x-scheme-handler/ton=org.telegram.desktop.desktop;
 x-scheme-handler/jetbrains=jetbrainsd.desktop
 x-scheme-handler/slack=slack.desktop;
+x-scheme-handler/web+msteams=teams-for-linux.desktop;
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 
 [Default Applications]
@@ -20,6 +21,7 @@ video/quicktime=mpv.desktop
 x-scheme-handler/http=firefox.desktop
 x-scheme-handler/https=firefox.desktop
 x-scheme-handler/slack=slack.desktop
+x-scheme-handler/web+msteams=teams-for-linux.desktop
 x-scheme-handler/tg=org.telegram.desktop.desktop
 x-scheme-handler/tonsite=org.telegram.desktop.desktop
 x-scheme-handler/ton=org.telegram.desktop.desktop
