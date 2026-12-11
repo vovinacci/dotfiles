@@ -289,7 +289,12 @@ check "gpg: push stores the key and its revocation certificate" \
   test "$(jq -r '.items[] | select(.name == "gpg/signing") | [.attachments[].fileName] | sort | join(",")' "$FAKE_BW_DIR/personal.json")" = revocation.rev,secret.asc
 check "gpg: a second push without --force is refused" \
   bash -c '! "$@" 2>/dev/null' _ env GNUPGHOME="$g1" HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" gpg-push signing "$gfpr"
+# A stored passphrase survives a push that asks none (no terminal here).
+save_pp() { jq '(.items[] | select(.name == "gpg/signing") | .fields) += [{name: "passphrase", value: "fixture-pass", type: 1}]' "$1" >"$1.new" && mv "$1.new" "$1"; }
+save_pp "$FAKE_BW_DIR/personal.json"
 GNUPGHOME=$g1 ds "$seed" gpg-push --force signing "$gfpr" >/dev/null
+check "gpg: push --force keeps the stored passphrase" \
+  test "$(jq -r '.items[] | select(.name == "gpg/signing") | .fields[] | select(.name == "passphrase") | "\(.value):\(.type)"' "$FAKE_BW_DIR/personal.json")" = fixture-pass:1
 check "gpg: push --force replaces the attachments" \
   test "$(jq -r '.items[] | select(.name == "gpg/signing") | .attachments | length' "$FAKE_BW_DIR/personal.json")" = 2
 GNUPGHOME=$g2 ds "$seed" gpg-import signing >/dev/null
