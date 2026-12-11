@@ -146,6 +146,15 @@ function gh_prs() {
     done | jq -cr '.[] | select(. != null) | "title: \(.title)\nurl:   \(.url) (\(.author.login))\n"'
 }
 
+# AWS profile for this shell only; no argument clears it. ~/.aws/credentials
+# has no [default] profile on purpose, so a command never hits an account by
+# accident.
+awsp() {
+  if (( $# )); then export AWS_PROFILE=$1; else unset AWS_PROFILE; fi
+}
+_awsp() { compadd -- ${(f)"$(aws configure list-profiles 2>/dev/null)"} }
+(( $+functions[compdef] )) && compdef _awsp awsp
+
 # Bitwarden CLI, one data dir (login, server, cache) per account
 bw-personal()   { BITWARDENCLI_APPDATA_DIR=~/.config/bw/personal bw "$@" }
 

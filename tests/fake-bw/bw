@@ -41,6 +41,23 @@ case "$1 ${2:-}" in
   save --argjson o "$obj" --arg id "$3" '.items |= map(if .id == $id then $o else . end)'
   echo "$obj"
   ;;
+"create attachment")
+  # bw create attachment --file <path> --itemid <id>
+  need_unlocked
+  att=$(jq -cn --arg id "att-$RANDOM$RANDOM" --arg n "$(basename "$4")" --arg c "$(base64 -w0 <"$4")" \
+    '{id: $id, fileName: $n, content: $c}')
+  save --argjson a "$att" --arg id "$6" '.items |= map(if .id == $id then .attachments += [$a] else . end)'
+  ;;
+"get attachment")
+  # bw get attachment <fileName> --itemid <id> --raw
+  need_unlocked
+  jq -r --arg n "$3" --arg id "$5" '.items[] | select(.id == $id) | .attachments[]? | select(.fileName == $n) | .content' "$store" | base64 -d
+  ;;
+"delete attachment")
+  # bw delete attachment <attachmentId> --itemid <id>
+  need_unlocked
+  save --arg a "$3" --arg id "$5" '.items |= map(if .id == $id then .attachments = ((.attachments // []) | map(select(.id != $a))) else . end)'
+  ;;
 *)
   echo "fake bw: unsupported: $*" >&2
   exit 2

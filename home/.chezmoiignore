@@ -49,5 +49,10 @@
 {{-   if or (not $tools) (ne (output (joinPath $.chezmoi.workingTree "bin/dotsecrets") "ready" $path | trim) "yes") }}
 {{ $path }}
 {{ $path }}.pub
+{{- /* A file built from pieces (<file>.d/<piece>) is skipped with any of
+       them, so it is never written with a profile missing. */ -}}
+{{-     if regexMatch "^.+\\.d/[^/]+$" $path }}
+{{ regexReplaceAll "\\.d/[^/]+$" $path "" }}
+{{-     end }}
 {{-   end }}
 {{- end }}

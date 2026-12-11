@@ -29,10 +29,10 @@ check against the live home.
   `work1`, ...); real account, employer and project names go only into the
   sops key `bitwarden_accounts` or other encrypted values.
 - Never decrypt, print or re-encrypt `secrets/`, never read an age identity,
-  never run `dotsecrets cat`/`pull`/`login`, never read `~/.ssh/keys`, and
-  never render a secret template with real keys. Hand such steps to the user
-  as exact commands. Fixtures under `tests/fixtures/` are synthetic and the
-  only keys an agent may use.
+  never run `dotsecrets cat`/`pull`/`login`/`gpg-push`/`gpg-import`, never
+  read `~/.ssh/keys`, and never render a secret template with real keys.
+  Hand such steps to the user as exact commands. Fixtures under
+  `tests/fixtures/` are synthetic and the only keys an agent may use.
 - Host differences go into `home/.chezmoidata/hosts.yaml` as a role or a host
   setting; templates never compare `.chezmoi.hostname` themselves.
 - Scripts in `home/.chezmoiscripts/` are `run_onchange_`, idempotent, and

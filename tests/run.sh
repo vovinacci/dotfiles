@@ -52,10 +52,15 @@ export BW_SESSION_WORK1=fake-session BW_SESSION_PERSONAL=fake-session
 export XDG_RUNTIME_DIR=$tmp/run
 mkdir -p "$FAKE_BW_DIR" "$XDG_RUNTIME_DIR"
 seed=$tmp/seed
-mkdir -p "$seed/.aws"
-printf '[fixture]\naws_access_key_id = FIXTURE\n' >"$seed/.aws/credentials"
+# ~/.aws/credentials is built from pieces in two accounts; 20-test exists
+# only here, to check the join order.
+P='.aws/credentials.d/20-test' yq -i '.bitwardenFiles[strenv(P)] = "personal"' "$src/home/.chezmoidata/bitwarden.yaml"
+mkdir -p "$seed/.aws/credentials.d"
+printf '[fixture-work]\naws_access_key_id = FIXTURE\n' >"$seed/.aws/credentials.d/10-work1"
+printf '[fixture-personal]\naws_access_key_id = FIXTURE2\n' >"$seed/.aws/credentials.d/20-test"
 ds() { HOME=$1 XDG_STATE_HOME=$1/state "$src/bin/dotsecrets" "${@:2}"; }
-ds "$seed" push .aws/credentials >/dev/null
+ds "$seed" push .aws/credentials.d/10-work1 >/dev/null
+ds "$seed" push .aws/credentials.d/20-test >/dev/null
 # ssh keys: throwaway keypairs, pushed like any other file; the .pub stays in
 # the seed home for comparison.
 for p in $(yq -r '.bitwardenFiles | keys | .[] | select(test("^\\.ssh/keys/"))' "$src/home/.chezmoidata/bitwarden.yaml"); do
@@ -83,7 +88,11 @@ check "zsh local is 600" test "$(mode "$home/.config/zsh/local.zsh")" = 600
 # aws config: optional sops key, rendered when present, ignored otherwise.
 # aws credentials: from Bitwarden.
 check "aws config rendered from sops" grep -qx '\[profile fixture\]' "$home/.aws/config"
-check "aws credentials rendered from Bitwarden" cmp -s "$home/.aws/credentials" "$seed/.aws/credentials"
+check "aws credentials piece rendered from Bitwarden" \
+  cmp -s "$home/.aws/credentials.d/10-work1" "$seed/.aws/credentials.d/10-work1"
+check "aws credentials joined from both accounts' pieces, in name order" \
+  cmp -s "$home/.aws/credentials" <(cat "$seed/.aws/credentials.d/10-work1" <(echo) "$seed/.aws/credentials.d/20-test")
+check "aws credentials has no [default] profile" bash -c '! grep -qx "\[default\]" "$1"' _ "$home/.aws/credentials"
 check "account labels map to private data dirs (work1 -> fixture-work)" test -s "$FAKE_BW_DIR/fixture-work.json"
 k=.ssh/keys/backup/id_ed25519_backup
 check "ssh private key rendered from Bitwarden" cmp -s "$home/$k" "$seed/$k"
@@ -203,17 +212,17 @@ check "agents script names the clone's HEAD" \
 
 # dotsecrets on the home chezmoi rendered: no last-sync file, so the hash
 # chezmoi recorded when it wrote the file is the base.
-st_home() { DOTSECRETS_CHEZMOI_STATE=$tmp/state.boltdb ds "$home" status | awk '$3 == ".aws/credentials" {print $2}'; }
+st_home() { DOTSECRETS_CHEZMOI_STATE=$tmp/state.boltdb ds "$home" status | awk '$3 == ".aws/credentials.d/10-work1" {print $2}'; }
 check "dotsecrets: a file chezmoi wrote is in sync" test "$(st_home)" = in-sync
 rm -rf "$home/state"
-echo 'edited after apply' >>"$home/.aws/credentials"
+echo 'edited after apply' >>"$home/.aws/credentials.d/10-work1"
 check "dotsecrets: an edit after a plain apply is local-newer" test "$(st_home)" = local-newer
 check "dotsecrets: and it can be pushed" \
-  env HOME="$home" XDG_STATE_HOME="$home/state" DOTSECRETS_CHEZMOI_STATE="$tmp/state.boltdb" "$src/bin/dotsecrets" push .aws/credentials
-ds "$seed" push --force .aws/credentials >/dev/null
+  env HOME="$home" XDG_STATE_HOME="$home/state" DOTSECRETS_CHEZMOI_STATE="$tmp/state.boltdb" "$src/bin/dotsecrets" push .aws/credentials.d/10-work1
+ds "$seed" push --force .aws/credentials.d/10-work1 >/dev/null
 
 # ready: what .chezmoiignore asks before rendering a Bitwarden file
-ready() { env "$@" "$src/bin/dotsecrets" ready .aws/credentials 2>/dev/null; }
+ready() { env "$@" "$src/bin/dotsecrets" ready .aws/credentials.d/10-work1 2>/dev/null; }
 check "dotsecrets: ready when unlocked" test "$(ready)" = yes
 check "dotsecrets: not ready when locked and no terminal" \
   test "$(ready -u BW_SESSION_WORK1 XDG_RUNTIME_DIR="$tmp/empty")" = no
@@ -221,30 +230,31 @@ touch "$FAKE_BW_DIR/fixture-work.json.loggedout"
 check "dotsecrets: not ready when logged out" test "$(ready)" = no
 chezmoi execute-template --source "$src" --config "$tmp/chezmoi.toml" \
   <"$src/home/.chezmoiignore" >"$tmp/loggedout-ignore" 2>/dev/null
-check "dotsecrets: a file it cannot reach is ignored, not emptied" grep -qx '\.aws/credentials' "$tmp/loggedout-ignore"
+check "dotsecrets: a file it cannot reach is ignored, not emptied" grep -qx '\.aws/credentials\.d/10-work1' "$tmp/loggedout-ignore"
+check "dotsecrets: a file built from pieces is ignored with a missing piece" grep -qx '\.aws/credentials' "$tmp/loggedout-ignore"
 rm "$FAKE_BW_DIR/fixture-work.json.loggedout"
 
 # dotsecrets: two machines (seed, other) share the fake vault.
 st() { ds "$1" status | awk -v p="$2" '$3 == p {print $2}'; }
-check "dotsecrets: in sync after push" test "$(st "$seed" .aws/credentials)" = in-sync
-echo 'region = x' >>"$seed/.aws/credentials"
-check "dotsecrets: local edit shows local-newer" test "$(st "$seed" .aws/credentials)" = local-newer
-ds "$seed" push .aws/credentials >/dev/null
-check "dotsecrets: push brings it back in sync" test "$(st "$seed" .aws/credentials)" = in-sync
+check "dotsecrets: in sync after push" test "$(st "$seed" .aws/credentials.d/10-work1)" = in-sync
+echo 'region = x' >>"$seed/.aws/credentials.d/10-work1"
+check "dotsecrets: local edit shows local-newer" test "$(st "$seed" .aws/credentials.d/10-work1)" = local-newer
+ds "$seed" push .aws/credentials.d/10-work1 >/dev/null
+check "dotsecrets: push brings it back in sync" test "$(st "$seed" .aws/credentials.d/10-work1)" = in-sync
 other=$tmp/other
-mkdir -p "$other/.aws"
-cp "$seed/.aws/credentials" "$other/.aws/credentials"
-ds "$other" push .aws/credentials >/dev/null
-echo 'from other' >>"$other/.aws/credentials"
-ds "$other" push .aws/credentials >/dev/null
+mkdir -p "$other/.aws/credentials.d"
+cp "$seed/.aws/credentials.d/10-work1" "$other/.aws/credentials.d/10-work1"
+ds "$other" push .aws/credentials.d/10-work1 >/dev/null
+echo 'from other' >>"$other/.aws/credentials.d/10-work1"
+ds "$other" push .aws/credentials.d/10-work1 >/dev/null
 check "dotsecrets: change from another machine shows vault-newer" \
-  test "$(st "$seed" .aws/credentials)" = vault-newer
+  test "$(st "$seed" .aws/credentials.d/10-work1)" = vault-newer
 check "dotsecrets: push refuses to overwrite a newer vault" \
-  bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .aws/credentials
-echo 'local too' >>"$seed/.aws/credentials"
-check "dotsecrets: both changed shows CONFLICT" test "$(st "$seed" .aws/credentials)" = CONFLICT
+  bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .aws/credentials.d/10-work1
+echo 'local too' >>"$seed/.aws/credentials.d/10-work1"
+check "dotsecrets: both changed shows CONFLICT" test "$(st "$seed" .aws/credentials.d/10-work1)" = CONFLICT
 check "dotsecrets: cat prints the vault content" \
-  cmp -s <(ds "$seed" cat .aws/credentials) "$other/.aws/credentials"
+  cmp -s <(ds "$seed" cat .aws/credentials.d/10-work1) "$other/.aws/credentials.d/10-work1"
 mkdir -p "$seed/.config/tok" "$seed/.config/bw/personal"
 echo token >"$seed/.config/tok/en"
 ds "$seed" adopt .config/tok/en personal >/dev/null
@@ -257,16 +267,38 @@ typo=$tmp/typo
 check "dotsecrets: unknown account is refused" \
   bash -c '! "$@" 2>/dev/null' _ env HOME="$typo" "$src/bin/dotsecrets" bw persona status
 check "dotsecrets: and no data dir is created for it" test ! -e "$typo/.config/bw/persona"
-ds "$seed" push --force .aws/credentials >/dev/null
-check "dotsecrets: push --force overrides the conflict" test "$(st "$seed" .aws/credentials)" = in-sync
+ds "$seed" push --force .aws/credentials.d/10-work1 >/dev/null
+check "dotsecrets: push --force overrides the conflict" test "$(st "$seed" .aws/credentials.d/10-work1)" = in-sync
 fresh2=$tmp/fresh2
-mkdir -p "$fresh2/.aws"
-echo 'unrelated' >"$fresh2/.aws/credentials"
-check "dotsecrets: differing file with no history is DIFFERENT" test "$(st "$fresh2" .aws/credentials)" = DIFFERENT
+mkdir -p "$fresh2/.aws/credentials.d"
+echo 'unrelated' >"$fresh2/.aws/credentials.d/10-work1"
+check "dotsecrets: differing file with no history is DIFFERENT" test "$(st "$fresh2" .aws/credentials.d/10-work1)" = DIFFERENT
 printf '[imported]\nk = v\n' >"$tmp/import"
-ds "$fresh2" push --force --from "$tmp/import" .aws/credentials >/dev/null
-check "dotsecrets: push --from stores another file" cmp -s <(ds "$fresh2" cat .aws/credentials) "$tmp/import"
-check "dotsecrets: push --from records no sync base" test ! -e "$fresh2/state/dotsecrets/work1/.aws/credentials.sha256"
+ds "$fresh2" push --force --from "$tmp/import" .aws/credentials.d/10-work1 >/dev/null
+check "dotsecrets: push --from stores another file" cmp -s <(ds "$fresh2" cat .aws/credentials.d/10-work1) "$tmp/import"
+check "dotsecrets: push --from records no sync base" test ! -e "$fresh2/state/dotsecrets/work1/.aws/credentials.d/10-work1.sha256"
+
+# GPG keys: a throwaway key (no passphrase) in one keyring, pushed, then
+# imported into an empty one with its revocation certificate.
+g1=$tmp/gnupg1 g2=$tmp/gnupg2
+mkdir -m 700 "$g1" "$g2"
+GNUPGHOME=$g1 gpg --batch -q --passphrase '' --quick-gen-key 'fixture <fixture@example.invalid>' ed25519 sign 2>/dev/null
+gfpr=$(GNUPGHOME=$g1 gpg --with-colons -K | awk -F: '/^fpr/ {print $10; exit}')
+GNUPGHOME=$g1 ds "$seed" gpg-push signing "$gfpr" >/dev/null
+check "gpg: push stores the key and its revocation certificate" \
+  test "$(jq -r '.items[] | select(.name == "gpg/signing") | [.attachments[].fileName] | sort | join(",")' "$FAKE_BW_DIR/personal.json")" = revocation.rev,secret.asc
+check "gpg: a second push without --force is refused" \
+  bash -c '! "$@" 2>/dev/null' _ env GNUPGHOME="$g1" HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" gpg-push signing "$gfpr"
+GNUPGHOME=$g1 ds "$seed" gpg-push --force signing "$gfpr" >/dev/null
+check "gpg: push --force replaces the attachments" \
+  test "$(jq -r '.items[] | select(.name == "gpg/signing") | .attachments | length' "$FAKE_BW_DIR/personal.json")" = 2
+GNUPGHOME=$g2 ds "$seed" gpg-import signing >/dev/null
+check "gpg: import restores the secret key" bash -c 'GNUPGHOME=$1 gpg -K --with-colons "$2" | grep -q "^sec:"' _ "$g2" "$gfpr"
+check "gpg: import restores the revocation certificate" test -s "$g2/openpgp-revocs.d/$gfpr.rev"
+check "gpg: a label not in the manifest is refused" \
+  bash -c '! "$@" 2>/dev/null' _ env GNUPGHOME="$g2" HOME="$seed" "$src/bin/dotsecrets" gpg-import nosuch
+GNUPGHOME=$g1 gpgconf --kill gpg-agent 2>/dev/null || true
+GNUPGHOME=$g2 gpgconf --kill gpg-agent 2>/dev/null || true
 head -c 8000 /dev/zero | tr '\0' a >"$seed/.config/tok/en"
 check "dotsecrets: files over the note limit are refused" \
   bash -c '! "$@" 2>/dev/null' _ env HOME="$seed" XDG_STATE_HOME="$seed/state" "$src/bin/dotsecrets" push .config/tok/en

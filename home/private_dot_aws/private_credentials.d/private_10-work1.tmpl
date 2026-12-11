@@ -1,0 +1,2 @@
+{{- /* One piece of ~/.aws/credentials, from Bitwarden (.chezmoidata/bitwarden.yaml). */ -}}
+{{ output (joinPath .chezmoi.workingTree "bin/dotsecrets") "cat" ".aws/credentials.d/10-work1" -}}
