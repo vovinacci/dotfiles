@@ -94,9 +94,11 @@ is.
 A path `<file>.d/<piece>` is one piece of `<file>`, rendered on its own and
 joined in name order into `<file>`: `~/.aws/credentials` holds profiles from
 several accounts that way. It has no `[default]` profile; `awsp <profile>`
-(zsh) sets `AWS_PROFILE` for the shell. GPG secret keys (`gpgKeys` in the
-manifest) are never applied: `dotsecrets gpg-import` puts one into the keyring
-when it is needed.
+(zsh) sets `AWS_PROFILE` for the shell. `~/.config/restic/` holds the
+repository and password for the system backup service, which nixos-config
+points at; its storage key is the `contabo` profile. GPG secret keys
+(`gpgKeys` in the manifest) are never applied: `dotsecrets gpg-import` puts
+one into the keyring when it is needed.
 
 ```shell
 eval "$(dotsecrets unlock)"        # one session per account, for this shell

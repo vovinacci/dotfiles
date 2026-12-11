@@ -52,15 +52,18 @@ export BW_SESSION_WORK1=fake-session BW_SESSION_PERSONAL=fake-session
 export XDG_RUNTIME_DIR=$tmp/run
 mkdir -p "$FAKE_BW_DIR" "$XDG_RUNTIME_DIR"
 seed=$tmp/seed
-# ~/.aws/credentials is built from pieces in two accounts; 20-test exists
-# only here, to check the join order.
-P='.aws/credentials.d/20-test' yq -i '.bitwardenFiles[strenv(P)] = "personal"' "$src/home/.chezmoidata/bitwarden.yaml"
-mkdir -p "$seed/.aws/credentials.d"
+# ~/.aws/credentials is built from pieces in two accounts (10-work1 in work1,
+# 20-contabo in personal); the test also checks their join order.
+mkdir -p "$seed/.aws/credentials.d" "$seed/.config/restic"
 printf '[fixture-work]\naws_access_key_id = FIXTURE\n' >"$seed/.aws/credentials.d/10-work1"
-printf '[fixture-personal]\naws_access_key_id = FIXTURE2\n' >"$seed/.aws/credentials.d/20-test"
+printf '[fixture-personal]\naws_access_key_id = FIXTURE2\n' >"$seed/.aws/credentials.d/20-contabo"
+echo 's3:https://s3.example.invalid/fixture/host' >"$seed/.config/restic/repository"
+echo fixture-password >"$seed/.config/restic/password"
 ds() { HOME=$1 XDG_STATE_HOME=$1/state "$src/bin/dotsecrets" "${@:2}"; }
 ds "$seed" push .aws/credentials.d/10-work1 >/dev/null
-ds "$seed" push .aws/credentials.d/20-test >/dev/null
+ds "$seed" push .aws/credentials.d/20-contabo >/dev/null
+ds "$seed" push .config/restic/repository >/dev/null
+ds "$seed" push .config/restic/password >/dev/null
 # ssh keys: throwaway keypairs, pushed like any other file; the .pub stays in
 # the seed home for comparison.
 for p in $(yq -r '.bitwardenFiles | keys | .[] | select(test("^\\.ssh/keys/"))' "$src/home/.chezmoidata/bitwarden.yaml"); do
@@ -91,7 +94,7 @@ check "aws config rendered from sops" grep -qx '\[profile fixture\]' "$home/.aws
 check "aws credentials piece rendered from Bitwarden" \
   cmp -s "$home/.aws/credentials.d/10-work1" "$seed/.aws/credentials.d/10-work1"
 check "aws credentials joined from both accounts' pieces, in name order" \
-  cmp -s "$home/.aws/credentials" <(cat "$seed/.aws/credentials.d/10-work1" <(echo) "$seed/.aws/credentials.d/20-test")
+  cmp -s "$home/.aws/credentials" <(cat "$seed/.aws/credentials.d/10-work1" <(echo) "$seed/.aws/credentials.d/20-contabo")
 check "aws credentials has no [default] profile" bash -c '! grep -qx "\[default\]" "$1"' _ "$home/.aws/credentials"
 check "account labels map to private data dirs (work1 -> fixture-work)" test -s "$FAKE_BW_DIR/fixture-work.json"
 k=.ssh/keys/backup/id_ed25519_backup
@@ -106,6 +109,11 @@ check "dotsecrets: not ready while the file is not in the vault" \
 cp "$tmp/personal.json.bak" "$FAKE_BW_DIR/personal.json"
 check "aws files are 600 in a 700 dir" \
   test "$(mode "$home/.aws/config")$(mode "$home/.aws/credentials")$(mode "$home/.aws")" = 600600700
+check "restic repository and password rendered from Bitwarden" \
+  cmp -s <(cat "$home/.config/restic/repository" "$home/.config/restic/password") \
+  <(cat "$seed/.config/restic/repository" "$seed/.config/restic/password")
+check "restic files are 600 in a 700 dir" \
+  test "$(mode "$home/.config/restic/password")$(mode "$home/.config/restic")" = 600700
 nokey=$tmp/nokey
 cp -R "$src" "$nokey"
 cp "$src/secrets/ssh.sops.yaml" "$nokey/secrets/user.sops.yaml"

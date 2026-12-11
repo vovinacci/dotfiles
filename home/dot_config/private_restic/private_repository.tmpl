@@ -1,0 +1,2 @@
+{{- /* restic repository for the system backup service (nixos-config), from Bitwarden. */ -}}
+{{ output (joinPath .chezmoi.workingTree "bin/dotsecrets") "cat" ".config/restic/repository" -}}

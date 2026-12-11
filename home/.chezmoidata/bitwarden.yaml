@@ -11,6 +11,9 @@ bitwardenFiles:
   .ssh/keys/backup/id_ed25519_backup: personal
   .ssh/keys/lurk/id_rsa_lurk: personal
   .ssh/keys/vagrants/id_ed25519_vagrants: personal
+  .aws/credentials.d/20-contabo: personal
+  .config/restic/repository: personal
+  .config/restic/password: personal
 
 # GPG secret keys: label -> account. Each is an item named gpg/<label> in the
 # account's folder "dotfiles", holding the fingerprint in a field and the
