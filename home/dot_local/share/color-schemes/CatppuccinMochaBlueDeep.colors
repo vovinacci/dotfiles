@@ -64,8 +64,8 @@ ForegroundVisited=203, 166, 247
 
 
 [Colors:Selection]
-BackgroundAlternate=137,180,250
-BackgroundNormal=137,180,250
+BackgroundAlternate=166,227,161
+BackgroundNormal=166,227,161
 DecorationFocus=137,180,250
 DecorationHover=49, 50, 68
 ForegroundLink=137,180,250

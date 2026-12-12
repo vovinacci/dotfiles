@@ -2,9 +2,10 @@
 {{- $host := get .hosts .chezmoi.hostname | default dict -}}
 #!/usr/bin/env bash
 # Plasma look shared with sway: the Catppuccin Mocha Blue scheme with sway's
-# deeper background (#1a1a2e), and the same colour as a plain wallpaper
-# instead of a picture, on the desktop and the lock screen; the UI font size;
-# no hot corners; the display scale from hosts.yaml. Needs a running Plasma session; skipped otherwise.
+# deeper background (#1a1a2e) and a Catppuccin green selection, and the same
+# colour as a plain wallpaper instead of a picture, on the desktop and the lock
+# screen; the UI font size; no hot corners; fast key repeat; the display scale
+# from hosts.yaml. Needs a running Plasma session; skipped otherwise.
 # {{ include "dot_local/share/color-schemes/CatppuccinMochaBlueDeep.colors" | sha256sum }}
 set -euo pipefail
 if ! qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
@@ -39,6 +40,10 @@ for effect in overview windowview; do
   kwriteconfig6 --file kwinrc --group "Effect-$effect" --key BorderActivate 9
   kwriteconfig6 --file kwinrc --group "Effect-$effect" --key BorderActivateAll 9
 done
+# Key repeat: 150 ms delay, 66/s, the same as sway's input block.
+kwriteconfig6 --notify --file kcminputrc --group Keyboard --key KeyRepeat repeat
+kwriteconfig6 --notify --file kcminputrc --group Keyboard --key RepeatDelay 150
+kwriteconfig6 --notify --file kcminputrc --group Keyboard --key RepeatRate 66
 qdbus org.kde.KWin /KWin reconfigure
 {{- with get $host "displayScale" }}
 # Display scale per output; an output not connected now is skipped.

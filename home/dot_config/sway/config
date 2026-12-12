@@ -150,6 +150,8 @@ input "*" {
   xkb_layout us,ua
   xkb_variant altgr-intl,
   xkb_options grp:ctrl_space_toggle,compose:rctrl,compose:menu
+  repeat_delay 150
+  repeat_rate 66
 }
 
 output "DP-2" {
