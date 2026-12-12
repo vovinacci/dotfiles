@@ -9,6 +9,9 @@ mouse-hide-while-typing = true
 shell-integration = detect
 shell-integration-features = cursor,sudo,title,ssh-env,ssh-terminfo
 theme = Catppuccin Mocha
+# Selection matches the Plasma scheme: Catppuccin green, dark crust text.
+selection-background = #a6e3a1
+selection-foreground = #11111b
 window-padding-balance = true
 window-padding-x = 12
 window-padding-y = 12
