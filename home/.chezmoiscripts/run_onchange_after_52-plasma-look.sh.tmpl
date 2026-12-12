@@ -12,6 +12,11 @@ if ! qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
   echo "plasma-look: no Plasma session, skipped" >&2
   exit 0
 fi
+# plasma-apply-colorscheme ignores a scheme that is already current, so an
+# edited scheme file would never reach kdeglobals: switch away first.
+if [[ $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) == CatppuccinMochaBlueDeep ]]; then
+  plasma-apply-colorscheme BreezeDark >/dev/null
+fi
 plasma-apply-colorscheme CatppuccinMochaBlueDeep
 qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
   desktops().forEach(function (d) {
