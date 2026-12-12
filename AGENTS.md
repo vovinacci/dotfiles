@@ -21,6 +21,10 @@ tests/run.sh           # renders every host from hosts.yaml into a scratch home;
 Both run in CI (`.github/workflows/pr.yml`). `chezmoi diff` is the read-only
 check against the live home.
 
+Done includes docs: the README or doc that describes the changed behaviour is
+updated in the same change, or the summary says none was needed. Docs name the
+file that holds a value rather than copying the value.
+
 ## Conventions
 
 - The checkout is the live configuration of the machine: never run
